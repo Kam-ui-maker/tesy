@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>用户 - 智能充电桩</title>
+    <!-- 扫码库 -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            padding: 16px;
+            padding-bottom: 80px;
+            font-size: 18px;
+        }
+        .header {
+            background: linear-gradient(135deg, #4A90D9, #357ABD);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .header .left { display: flex; flex-direction: column; }
+        .header h1 { font-size: 22px; }
+        .header .user-info { font-size: 13px; opacity: 0.9; }
+        .header .right { display: flex; align-items: center; gap: 12px; }
+        .header .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .header .msg-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            position: relative;
+            padding: 4px 8px;
+        }
+        .header .msg-btn .badge {
+            position: absolute;
+            top: -4px;
+            right: -2px;
+            background: #f44336;
+            color: white;
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 50%;
+            min-width: 18px;
+            text-align: center;
+        }
+        .user-status {
+            background: #e8f5e9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #2e7d32;
+            margin-top: 2px;
+            display: inline-block;
+        }
+        .user-status.locked { background: #ffebee; color: #c62828; }
+        .user-status.warning { background: #fff3e0; color: #e65100; }
+
+        /* 扫码按钮样式 */
+        .scan-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .btn-scan {
+            flex: 1;
+            padding: 14px;
+            background: linear-gradient(135deg, #4A90D9, #357ABD);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(74,144,217,0.3);
+        }
+        .btn-scan:active { transform: scale(0.95); }
+        .btn-manual {
+            padding: 14px 20px;
+            background: #f5f5f5;
+            color: #333;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-manual:active { transform: scale(0.95); }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            background: white;
+        }
+        .search-bar input:focus { border-color: #4A90D9; }
+        .search-bar .btn-search {
+            padding: 10px 20px;
+            background: #4A90D9;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .search-bar .btn-search:active { transform: scale(0.95); }
+        .search-results {
+            background: white;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: none;
+        }
+        .search-results .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .search-results .result-item:last-child { border-bottom: none; }
+        .search-results .result-item .info { font-size: 15px; }
+        .search-results .result-item .info .status { font-size: 13px; }
+        .search-results .result-item .btn-start {
+            padding: 4px 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .search-results .result-item .btn-start:disabled { background: #ccc; cursor: not-allowed; }
+
+        .ai-section {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .ai-section .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .ai-section .ai-input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .ai-section .ai-input-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            background: white;
+        }
+        .ai-section .ai-input-row input:focus { border-color: #4A90D9; }
+        .ai-section .ai-input-row .btn-ask {
+            padding: 10px 18px;
+            background: #FF9800;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ai-section .ai-input-row .btn-ask:active { transform: scale(0.95); }
+        .ai-section .ai-response {
+            margin-top: 10px;
+            padding: 12px 14px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.8;
+            min-height: 40px;
+            white-space: pre-line;
+            display: none;
+        }
+        .ai-section .ai-response.show { display: block; }
+
+        .price-info {
+            background: #e3f2fd;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 15px;
+            color: #1565C0;
+            line-height: 1.8;
+        }
+        .price-info span { font-weight: 700; }
+        .station-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .station-name { font-size: 20px; font-weight: 700; color: #1a2332; }
+        .station-address { font-size: 15px; color: #8895a7; margin: 4px 0 12px 0; }
+        .socket-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 10px;
+        }
+        .socket-item {
+            padding: 12px 6px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid transparent;
+            min-height: 75px;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .socket-item:active { transform: scale(0.95); }
+        .socket-free { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+        .socket-occupied { background: #ffebee; color: #c62828; border-color: #ef9a9a; cursor: not-allowed; opacity: 0.7; }
+        .socket-occupied-self { background: #fff3e0; color: #e65100; border-color: #ffcc80; cursor: pointer; }
+        .socket-parking { background: #ffcdd2; color: #c62828; border-color: #ef9a9a; cursor: pointer; }
+        .socket-reserved { background: #e3f2fd; color: #1565C0; border-color: #90caf9; cursor: pointer; }
+        .socket-item .sub { font-size: 12px; opacity: 0.8; display: block; margin-top: 2px; font-weight: 400; }
+        .socket-item .fee { font-size: 14px; color: #d32f2f; display: block; font-weight: 700; animation: pulse 1s infinite; }
+        .socket-item .owner-tag { font-size: 10px; background: rgba(0,0,0,0.1); padding: 1px 8px; border-radius: 10px; display: inline-block; margin-top: 2px; }
+        .socket-item .action-hint { font-size: 10px; opacity: 0.6; display: block; margin-top: 1px; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 18px;
+            padding: 24px;
+            width: 92%;
+            max-width: 380px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; text-align:center; }
+        .modal input[type="number"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 20px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .modal .btn-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .modal .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            min-width: 80px;
+        }
+        .btn-primary { background: #4A90D9; color: white; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-info { background: #2196F3; color: white; }
+        .btn-sm { padding: 6px 14px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .btn-sm:active { transform: scale(0.95); }
+
+        .tab-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: white;
+            display: flex;
+            border-top: 2px solid #e8e8e8;
+            padding: 6px 0;
+        }
+        .tab-item {
+            flex: 1;
+            padding: 12px 0;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            color: #8895a7;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+        .tab-item.active { color: #4A90D9; }
+        .tab-item .badge-count {
+            background: #f44336;
+            color: white;
+            font-size: 11px;
+            padding: 1px 8px;
+            border-radius: 12px;
+            margin-left: 4px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 16px;
+            z-index: 2000;
+            max-width: 90%;
+            text-align: center;
+        }
+        .hidden { display: none !important; }
+        .content-wrapper { min-height: 400px; }
+        .order-list { margin-top: 12px; }
+        .order-item, .reservation-item {
+            background: #f8f9fa;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .order-item .badge, .reservation-item .badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .badge-charging { background: #fff3e0; color: #e65100; }
+        .badge-parking { background: #ffcdd2; color: #c62828; }
+        .badge-done { background: #e8f5e9; color: #2e7d32; }
+        .badge-cancel { background: #e0e0e0; color: #666; }
+        .badge-reserved { background: #e3f2fd; color: #1565C0; }
+        .badge-unpaid { background: #fff3e0; color: #e65100; }
+        .reservation-item .countdown {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1565C0;
+            min-width: 60px;
+            display: inline-block;
+        }
+        .reservation-item .countdown.warning { color: #e65100; }
+        .reservation-item .countdown.danger { color: #c62828; animation: blink 1s infinite; }
+        .reservation-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .reservation-actions .btn-sm { padding: 6px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .btn-sm-start { background: #4CAF50; color: white; }
+        .btn-sm-cancel { background: #f44336; color: white; }
+        .empty-state { text-align: center; color: #999; padding: 40px 20px; font-size: 16px; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+        .live-badge { display: inline-block; background: #f44336; color: white; font-size: 12px; padding: 2px 10px; border-radius: 12px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .payment-status-paid { color: #4CAF50; font-weight: 600; }
+        .payment-status-unpaid { color: #f44336; font-weight: 600; }
+
+        #mapContainer {
+            width: 100%;
+            height: 280px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            background: #e8ecf1;
+            overflow: hidden;
+            position: relative;
+            display: block !important;
+        }
+        #mapContainer .map-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #8895a7;
+            font-size: 14px;
+        }
+        .map-station-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 14px;
+            border-bottom: 1px solid #e8ecf1;
+            font-size: 14px;
+        }
+        .map-station-item:last-child { border-bottom: none; }
+        .map-station-item .name { font-weight: 600; color: #333; }
+        .map-station-item .nav-btn { padding: 4px 14px; background: #4A90D9; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        #mapInner { width: 100%; height: 100%; }
+
+        .nav-btn-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+        .nav-btn-list .nav-option { padding: 14px 20px; border: none; border-radius: 12px; font-size: 17px; font-weight: 600; cursor: pointer; text-align: center; color: white; }
+        .nav-btn-list .nav-option:active { transform: scale(0.97); }
+        .nav-amap { background: #2b6cb0; }
+        .nav-baidu { background: #3385ff; }
+        .nav-tencent { background: #07c160; }
+        .nav-apple { background: #555555; }
+
+        .order-item .order-actions { margin-top: 8px; display: flex; gap: 10px; }
+        .order-item .order-actions .btn-pay { padding: 6px 20px; background: #4CAF50; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .warning-icon { font-size: 48px; text-align: center; margin-bottom: 12px; }
+        .warning-text { text-align: center; font-size: 16px; color: #555; line-height: 1.6; }
+        .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 15px; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row .label { color: #666; }
+        .detail-row .value { font-weight: 600; color: #333; }
+        .detail-row .value-total { font-size: 22px; color: #d32f2f; }
+        .detail-title { font-size: 18px; font-weight: 700; text-align: center; padding-bottom: 12px; border-bottom: 2px solid #4A90D9; margin-bottom: 12px; }
+        .detail-subtitle { font-size: 14px; color: #888; text-align: center; margin-bottom: 12px; }
+        .charging-fee-display { font-size: 48px; font-weight: 700; color: #e65100; text-align: center; padding: 16px 0; }
+        .charging-info-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 15px; color: #555; }
+        .charging-info-row .label { color: #888; }
+        .charging-info-row .value { font-weight: 600; color: #333; }
+        .parking-fee-box { background: #fff3e0; padding: 14px; border-radius: 10px; margin: 12px 0; text-align: center; }
+        .parking-fee-box .big-fee { font-size: 28px; font-weight: 700; color: #e65100; }
+        #feePreview { font-size: 16px; color: #555; text-align: right; margin-top: 4px; }
+        .duration-quick-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+        .duration-quick-btns .btn-sm { background: #e0e0e0; color: #333; }
+        .duration-quick-btns .btn-sm.active { background: #4A90D9; color: white; }
+        .duration-quick-btns .btn-sm:active { transform: scale(0.95); }
+        .msg-list { max-height: 400px; overflow-y: auto; }
+        .msg-item { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; }
+        .msg-item:active { background: #f5f5f5; }
+        .msg-item.unread { background: #e3f2fd; }
+        .msg-item .msg-title { font-weight: 600; font-size: 15px; color: #333; }
+        .msg-item .msg-content { font-size: 14px; color: #666; margin-top: 2px; }
+        .msg-item .msg-time { font-size: 12px; color: #999; margin-top: 4px; }
+        .msg-item .msg-type { display: inline-block; padding: 1px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .msg-type-charge_start { background: #e3f2fd; color: #1565C0; }
+        .msg-type-charge_done { background: #e8f5e9; color: #2e7d32; }
+        .msg-type-charge_stopped { background: #fff3e0; color: #e65100; }
+        .msg-type-parking_remind { background: #fce4ec; color: #c62828; }
+        .msg-type-reservation_timeout { background: #ffebee; color: #c62828; }
+        .msg-empty { text-align: center; color: #999; padding: 30px 0; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="left">
+        <h1>⚡ 智能充电桩</h1>
+        <div class="user-info">👤 {{ username }}</div>
+        <div id="userReserveStatus" class="user-status">✅ 预约权限正常</div>
+        <div id="userPaymentStatus" class="user-status" style="display:none;"></div>
+    </div>
+    <div class="right">
+        <button class="msg-btn" onclick="openMessageModal()" id="msgBtn">
+            🔔
+            <span class="badge hidden" id="msgBadge">0</span>
+        </button>
+        <button class="logout-btn" onclick="doLogout()">退出</button>
+    </div>
+</div>
+
+<div class="content-wrapper" id="content"></div>
+
+<!-- ====== 消息弹窗 ====== -->
+<div class="modal" id="messageModal">
+    <div class="modal-content">
+        <div class="modal-title">📩 消息通知</div>
+        <div id="messageList" class="msg-list">
+            <div class="msg-empty">暂无消息</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeMessageModal()" style="flex:1;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 充电弹窗 ====== -->
+<div class="modal" id="chargeModal">
+    <div class="modal-content">
+        <div class="modal-title">🔌 开始充电</div>
+        <p id="modalSocketInfo" style="color:#666;font-size:16px;text-align:center;">插座 A01</p>
+        <div style="background:#e3f2fd;padding:10px;border-radius:8px;margin:10px 0;font-size:15px;color:#1565C0;text-align:center;">
+            💰 充电费: <span id="priceDisplay">0.05</span>元/分钟
+        </div>
+        <label style="font-size:16px;color:#555;font-weight:600;">充电时长（分钟）</label>
+        <div class="duration-quick-btns">
+            <button class="btn-sm" onclick="setChargeDuration(5)">5分钟</button>
+            <button class="btn-sm" onclick="setChargeDuration(10)">10分钟</button>
+            <button class="btn-sm active" onclick="setChargeDuration(30)">30分钟</button>
+            <button class="btn-sm" onclick="setChargeDuration(60)">60分钟</button>
+            <button class="btn-sm" onclick="setChargeDuration(120)">120分钟</button>
+        </div>
+        <input type="number" id="chargeDuration" min="1" max="480" value="30">
+        <div id="feePreview" style="font-size:16px;color:#555;text-align:right;margin-top:4px;">预估费用: 1.50 元</div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+            <button class="btn btn-primary" onclick="confirmCharge()">确认充电</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 预约弹窗 ====== -->
+<div class="modal" id="reserveModal">
+    <div class="modal-content">
+        <div class="modal-title">📅 预约插座</div>
+        <p id="reserveSocketInfo" style="color:#666;font-size:16px;text-align:center;">插座 A01</p>
+        <div style="background:#e3f2fd;padding:10px;border-radius:8px;margin:10px 0;font-size:15px;color:#1565C0;text-align:center;">
+            ⏰ 预约时长（分钟）
+            <div style="font-size:13px;color:#888;margin-top:4px;">超时未充电将自动释放，并记录违约</div>
+        </div>
+        <div class="duration-quick-btns">
+            <button class="btn-sm" onclick="setReserveDuration(10)">10分钟</button>
+            <button class="btn-sm" onclick="setReserveDuration(20)">20分钟</button>
+            <button class="btn-sm active" onclick="setReserveDuration(30)">30分钟</button>
+            <button class="btn-sm" onclick="setReserveDuration(60)">60分钟</button>
+            <button class="btn-sm" onclick="setReserveDuration(120)">120分钟</button>
+        </div>
+        <input type="number" id="reserveDuration" min="1" max="480" value="30">
+        <div id="reserveViolationInfo" style="background:#fff3e0;padding:10px;border-radius:8px;margin:10px 0;font-size:14px;color:#e65100;text-align:center;display:none;">
+            ⚠️ 您已有 <span id="reserveViolationCount">0</span> 次违约记录（超过3次将暂停预约权限）
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeReserveModal()">取消</button>
+            <button class="btn btn-info" onclick="confirmReserve()">✅ 确认预约</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 未支付警告弹窗 ====== -->
+<div class="modal" id="unpaidWarningModal">
+    <div class="modal-content">
+        <div class="warning-icon">⚠️</div>
+        <div class="modal-title">无法进行此操作</div>
+        <div class="warning-text">
+            您有 <strong id="unpaidCount">0</strong> 笔订单尚未支付<br>
+            请先完成支付再进行充电或预约
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-primary" onclick="closeUnpaidWarning();showTab('orders')" style="flex:1;">📋 去支付</button>
+            <button class="btn btn-secondary" onclick="closeUnpaidWarning()" style="flex:1;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 充电中操作弹窗 ====== -->
+<div class="modal" id="chargingModal">
+    <div class="modal-content">
+        <div class="modal-title">⚡ 充电中 <span class="live-badge">LIVE</span></div>
+        <div id="chargingInfo" style="padding:8px 0;">
+            <div style="text-align:center;font-size:16px;color:#666;">插座 <span id="chargingSocketNum">-</span></div>
+            <div class="charging-fee-display">¥ <span id="chargingFee">0.00</span></div>
+            <div style="text-align:center;font-size:14px;color:#888;">实时费用</div>
+            <div style="background:#f5f5f5;border-radius:10px;padding:12px;margin-top:12px;">
+                <div class="charging-info-row"><span class="label">⏱ 已充电</span><span class="value" id="chargingElapsed">0 分钟</span></div>
+                <div class="charging-info-row"><span class="label">⏳ 剩余时间</span><span class="value" id="chargingRemain">-</span></div>
+                <div class="charging-info-row"><span class="label">📅 开始时间</span><span class="value" id="chargingStartTime">-</span></div>
+                <div class="charging-info-row"><span class="label">📅 预计结束</span><span class="value" id="chargingEndTime">-</span></div>
+            </div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-danger" onclick="confirmStopCharge()">⏹️ 停止充电</button>
+            <button class="btn btn-secondary" onclick="closeChargingModal()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 移车弹窗 ====== -->
+<div class="modal" id="parkingModal">
+    <div class="modal-content">
+        <div class="modal-title">🚗 移车结算</div>
+        <p id="parkingInfo" style="font-size:16px;color:#333;text-align:center;">充电已完成，请移车</p>
+        <div class="parking-fee-box">
+            <div style="font-size:16px;">⏰ 当前费用</div>
+            <div class="big-fee">¥ <span id="parkingFeeDisplay">0.00</span></div>
+            <div style="font-size:13px;color:#888;">（免费15分钟，超时0.10元/分钟）</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeParkingModal()">暂不移车</button>
+            <button class="btn btn-success" onclick="confirmMoveCar()">✅ 确认移车</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 支付弹窗 ====== -->
+<div class="modal" id="paymentModal">
+    <div class="modal-content">
+        <div class="modal-title">💳 支付订单</div>
+        <div id="paymentInfo" style="padding:12px 0;">
+            <div style="text-align:center;font-size:16px;color:#333;">订单 #<span id="paymentOrderId">-</span></div>
+            <div style="text-align:center;font-size:24px;font-weight:700;color:#d32f2f;padding:12px 0;">
+                ¥ <span id="paymentAmount">0.00</span>
+            </div>
+            <div style="text-align:center;font-size:14px;color:#888;">请选择支付方式</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-success" onclick="confirmPayment()" style="flex:2;">✅ 确认支付</button>
+            <button class="btn btn-secondary" onclick="skipPayment()" style="flex:1;">⏰ 暂不支付</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-secondary" onclick="closePaymentModal()" style="flex:1;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 导航选择弹窗 ====== -->
+<div class="modal" id="navModal">
+    <div class="modal-content">
+        <div class="modal-title">🧭 选择导航软件</div>
+        <div id="navInfo" style="text-align:center;font-size:16px;color:#333;padding:8px 0;">
+            前往 <strong id="navStationName">充电站</strong>
+        </div>
+        <div class="nav-btn-list">
+            <button class="nav-option nav-amap" onclick="navigateTo('amap')">🗺️ 高德地图</button>
+            <button class="nav-option nav-baidu" onclick="navigateTo('baidu')">🗺️ 百度地图</button>
+            <button class="nav-option nav-tencent" onclick="navigateTo('tencent')">🗺️ 腾讯地图</button>
+            <button class="nav-option nav-apple" onclick="navigateTo('apple')">🗺️ 苹果地图</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+            <button class="btn btn-secondary" onclick="closeNavModal()" style="flex:1;">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 订单详情弹窗 ====== -->
+<div class="modal" id="orderDetailModal">
+    <div class="modal-content">
+        <div class="detail-title">📋 订单详情 <span id="detailLiveBadge"></span></div>
+        <div class="detail-subtitle" id="detailStatusText">-</div>
+        <div id="orderDetailContent">
+            <div class="detail-row"><span class="label">订单编号</span><span class="value" id="detailId">-</span></div>
+            <div class="detail-row"><span class="label">插座</span><span class="value" id="detailSocket">-</span></div>
+            <div class="detail-row"><span class="label">用户</span><span class="value" id="detailUser">-</span></div>
+            <div class="detail-row"><span class="label">开始时间</span><span class="value" id="detailStart">-</span></div>
+            <div class="detail-row"><span class="label">预计结束时间</span><span class="value" id="detailEnd">-</span></div>
+            <div class="detail-row"><span class="label">实际结束时间</span><span class="value" id="detailActualEnd">-</span></div>
+            <div class="detail-row"><span class="label">预期充电时长</span><span class="value" id="detailDuration">-</span></div>
+            <div class="detail-row"><span class="label">实际充电时长</span><span class="value" id="detailActualDuration">-</span></div>
+            <div class="detail-row"><span class="label">充电费用</span><span class="value" id="detailChargeFee">-</span></div>
+            <div class="detail-row"><span class="label">占位费用</span><span class="value" id="detailParkingFee">-</span></div>
+            <div class="detail-row"><span class="label">支付状态</span><span class="value" id="detailPaymentStatus">-</span></div>
+            <div class="detail-row" style="border-bottom:none;padding-top:16px;border-top:2px solid #4A90D9;margin-top:8px;">
+                <span class="label" style="font-size:18px;font-weight:700;">合计</span>
+                <span class="value value-total" id="detailTotal">-</span>
+            </div>
+        </div>
+        <div class="btn-row" id="detailBtnRow" style="margin-top:16px;">
+            <button class="btn btn-secondary" onclick="closeOrderDetail()" style="flex:1;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 预约操作弹窗 ====== -->
+<div class="modal" id="reservationActionModal">
+    <div class="modal-content">
+        <div class="modal-title">📅 我的预约</div>
+        <p id="reservationActionInfo" style="color:#666;font-size:16px;text-align:center;">插座 A01</p>
+        <div style="background:#e3f2fd;padding:12px;border-radius:8px;margin:12px 0;text-align:center;">
+            <div style="font-size:14px;color:#888;">剩余预约时间</div>
+            <div id="reservationActionCountdown" style="font-size:32px;font-weight:700;color:#1565C0;">30:00</div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-primary" onclick="startChargeFromReservationAction()">🔌 开始充电</button>
+            <button class="btn btn-danger" onclick="cancelReservationFromAction()">❌ 取消预约</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-secondary" onclick="closeReservationActionModal()" style="flex:1;">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== 底部导航 ====== -->
+<div class="tab-bar">
+    <button class="tab-item active" id="tabStations" onclick="showTab('stations')">🏠 充电站</button>
+    <button class="tab-item" id="tabReservations" onclick="showTab('reservations')">📅 已预约 <span id="reservationBadge" class="badge-count hidden">0</span></button>
+    <button class="tab-item" id="tabOrders" onclick="showTab('orders')">📋 订单</button>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+    // ==================== 全局变量 ====================
+    let currentSocketId = null;
+    let currentSocketNum = null;
+    let currentReservationId = null;
+    let parkingSocketId = null;
+    let chargingSocketId = null;
+    let autoRefreshTimer = null;
+    let parkingTimer = null;
+    let currentTab = 'stations';
+    let orderRefreshTimer = null;
+    let detailRefreshTimer = null;
+    let reservationRefreshTimer = null;
+    let currentDetailOrderId = null;
+    let currentPaymentOrderId = null;
+    let currentUsername = '{{ username }}';
+    let userReservationAllowed = true;
+    let userViolationCount = 0;
+    let mapInitialized = false;
+    let navLat = null;
+    let navLng = null;
+    let navName = '';
+    window.isComposing = false;
+
+    // ==================== 初始化 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        window.isComposing = false;
+        checkUnpaidOrders(function() {
+            showTab('stations');
+            setupDurationInputs();
+            loadSettings();
+            loadUserInfo();
+            loadUnreadCount();
+        });
+    });
+
+    // ==================== 时长快捷按钮 ====================
+    function setupDurationInputs() {
+        document.querySelectorAll('#chargeModal .duration-quick-btns .btn-sm').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('#chargeModal .duration-quick-btns .btn-sm').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const val = parseInt(this.textContent);
+                document.getElementById('chargeDuration').value = val;
+                updateFeePreview();
+            });
+        });
+
+        document.querySelectorAll('#reserveModal .duration-quick-btns .btn-sm').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('#reserveModal .duration-quick-btns .btn-sm').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('reserveDuration').value = parseInt(this.textContent);
+            });
+        });
+
+        document.getElementById('chargeDuration').addEventListener('input', function() {
+            const val = parseInt(this.value) || 0;
+            document.querySelectorAll('#chargeModal .duration-quick-btns .btn-sm').forEach(b => {
+                b.classList.toggle('active', parseInt(b.textContent) === val);
+            });
+            updateFeePreview();
+        });
+
+        document.getElementById('reserveDuration').addEventListener('input', function() {
+            const val = parseInt(this.value) || 0;
+            document.querySelectorAll('#reserveModal .duration-quick-btns .btn-sm').forEach(b => {
+                b.classList.toggle('active', parseInt(b.textContent) === val);
+            });
+        });
+    }
+
+    function setChargeDuration(minutes) {
+        document.getElementById('chargeDuration').value = minutes;
+        document.querySelectorAll('#chargeModal .duration-quick-btns .btn-sm').forEach(b => {
+            b.classList.toggle('active', parseInt(b.textContent) === minutes);
+        });
+        updateFeePreview();
+    }
+
+    function setReserveDuration(minutes) {
+        document.getElementById('reserveDuration').value = minutes;
+        document.querySelectorAll('#reserveModal .duration-quick-btns .btn-sm').forEach(b => {
+            b.classList.toggle('active', parseInt(b.textContent) === minutes);
+        });
+    }
+
+    // ==================== Toast ====================
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    // ==================== 消息系统 ====================
+    function loadUnreadCount() {
+        fetch('/api/messages/unread_count')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.count > 0) {
+                    document.getElementById('msgBadge').textContent = data.count;
+                    document.getElementById('msgBadge').classList.remove('hidden');
+                } else {
+                    document.getElementById('msgBadge').classList.add('hidden');
+                }
+            })
+            .catch(err => {});
+    }
+
+    function openMessageModal() {
+        fetch('/api/messages')
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('messageList');
+                if (!data.success || !data.messages || data.messages.length === 0) {
+                    container.innerHTML = '<div class="msg-empty">暂无消息</div>';
+                } else {
+                    let html = '';
+                    data.messages.forEach(msg => {
+                        let typeClass = 'msg-type-info';
+                        if (msg.type === 'charge_start') typeClass = 'msg-type-charge_start';
+                        else if (msg.type === 'charge_done') typeClass = 'msg-type-charge_done';
+                        else if (msg.type === 'charge_stopped') typeClass = 'msg-type-charge_stopped';
+                        else if (msg.type === 'parking_remind') typeClass = 'msg-type-parking_remind';
+                        else if (msg.type === 'reservation_timeout') typeClass = 'msg-type-reservation_timeout';
+                        const unreadClass = msg.is_read ? '' : 'unread';
+                        html += `
+                            <div class="msg-item ${unreadClass}" onclick="markMessageRead(${msg.id})">
+                                <div class="msg-title">${msg.title}</div>
+                                <div class="msg-content">${msg.content}</div>
+                                <div style="display:flex;justify-content:space-between;margin-top:4px;">
+                                    <span class="msg-type ${typeClass}">${msg.type}</span>
+                                    <span class="msg-time">${msg.created_at}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                }
+                document.getElementById('messageModal').classList.add('active');
+                fetch('/api/messages/mark_read', { method: 'POST' })
+                    .then(() => { document.getElementById('msgBadge').classList.add('hidden'); })
+                    .catch(err => {});
+            })
+            .catch(err => {
+                document.getElementById('messageList').innerHTML = '<div class="msg-empty">加载失败</div>';
+                document.getElementById('messageModal').classList.add('active');
+            });
+    }
+
+    function markMessageRead(msgId) {
+        fetch('/api/messages/mark_read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message_id: msgId })
+        }).catch(err => {});
+    }
+
+    function closeMessageModal() {
+        document.getElementById('messageModal').classList.remove('active');
+    }
+
+    function doLogout() {
+        if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+        if (orderRefreshTimer) clearInterval(orderRefreshTimer);
+        if (detailRefreshTimer) clearInterval(detailRefreshTimer);
+        if (reservationRefreshTimer) clearInterval(reservationRefreshTimer);
+        if (window.reservationCountdownTimer) clearInterval(window.reservationCountdownTimer);
+        fetch('/api/logout', { method: 'POST' })
+            .then(() => { window.location.href = '/'; });
+    }
+
+    function loadSettings() {
+        fetch('/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('priceDisplay').textContent = data.charge_price || 0.05;
+                const maxReserve = data.max_reserve_minutes || 120;
+                document.getElementById('reserveDuration').max = maxReserve;
+                document.getElementById('reserveDuration').placeholder = '最大' + maxReserve + '分钟';
+                updateFeePreview();
+            })
+            .catch(err => {});
+    }
+
+    function loadUserInfo() {
+        fetch('/api/user_info')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    userReservationAllowed = data.reservation_allowed;
+                    userViolationCount = data.violation_count;
+                    const statusEl = document.getElementById('userReserveStatus');
+                    if (data.reservation_allowed) {
+                        statusEl.textContent = '✅ 预约权限正常';
+                        statusEl.className = 'user-status';
+                    } else {
+                        statusEl.textContent = '🚫 预约权限已暂停（违约 ' + data.violation_count + ' 次）';
+                        statusEl.className = 'user-status locked';
+                    }
+                }
+            })
+            .catch(err => {});
+    }
+
+    function checkUnpaidOrders(callback) {
+        fetch('/api/orders')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                    if (unpaid.length > 0) {
+                        document.getElementById('userPaymentStatus').style.display = 'inline-block';
+                        document.getElementById('userPaymentStatus').textContent = '⚠️ 有 ' + unpaid.length + ' 笔未支付订单';
+                        document.getElementById('userPaymentStatus').className = 'user-status warning';
+                    } else {
+                        document.getElementById('userPaymentStatus').style.display = 'none';
+                    }
+                } else {
+                    document.getElementById('userPaymentStatus').style.display = 'none';
+                }
+                if (callback) callback();
+            })
+            .catch(err => { if (callback) callback(); });
+    }
+
+    function updateFeePreview() {
+        const duration = parseInt(document.getElementById('chargeDuration').value) || 0;
+        const price = parseFloat(document.getElementById('priceDisplay').textContent) || 0.05;
+        const fee = (duration * price).toFixed(2);
+        document.getElementById('feePreview').textContent = `预估费用: ${fee} 元`;
+    }
+
+    // ==================== Tab 切换 ====================
+    function showTab(tab) {
+        currentTab = tab;
+        if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+        if (orderRefreshTimer) { clearInterval(orderRefreshTimer); orderRefreshTimer = null; }
+        if (reservationRefreshTimer) { clearInterval(reservationRefreshTimer); reservationRefreshTimer = null; }
+        if (detailRefreshTimer) { clearInterval(detailRefreshTimer); detailRefreshTimer = null; }
+        if (window.reservationCountdownTimer) { clearInterval(window.reservationCountdownTimer); window.reservationCountdownTimer = null; }
+        
+        document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
+        
+        if (tab === 'stations') {
+            document.getElementById('tabStations').classList.add('active');
+            setTimeout(function() {
+                loadStations();
+            }, 50);
+            autoRefreshTimer = setInterval(function() {
+                if (window.isComposing) return;
+                loadStations();
+            }, 5000);
+            setTimeout(function() {
+                const mapContainer = document.getElementById('mapContainer');
+                if (mapContainer) {
+                    const mapInner = document.getElementById('mapInner');
+                    if (mapInner && mapInner.innerHTML.trim() === '') {
+                        fetch('/api/stations')
+                            .then(res => res.json())
+                            .then(data => { if (data && data.length > 0) initMap(data); })
+                            .catch(err => {});
+                    }
+                }
+            }, 600);
+        } else if (tab === 'reservations') {
+            document.getElementById('tabReservations').classList.add('active');
+            loadReservations();
+            reservationRefreshTimer = setInterval(loadReservations, 10000);
+        } else {
+            document.getElementById('tabOrders').classList.add('active');
+            loadOrders();
+            orderRefreshTimer = setInterval(loadOrders, 3000);
+        }
+    }
+
+    // ==================== 充电站 ====================
+    function loadStations() {
+        if (currentTab !== 'stations') return;
+        if (window.isComposing) return;
+        fetch('/api/stations')
+            .then(res => res.json())
+            .then(data => {
+                if (currentTab !== 'stations') return;
+                renderStations(data);
+            })
+            .catch(err => {
+                console.error('加载站点失败:', err);
+            });
+    }
+
+    function ensureMapContainer() {
+        let container = document.getElementById('mapContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'mapContainer';
+            container.style.cssText = 'width:100%;height:280px;border-radius:14px;margin-bottom:16px;background:#e8ecf1;overflow:hidden;position:relative;display:block;';
+            container.innerHTML = '<div id="mapInner" style="width:100%;height:100%;"></div>';
+            const content = document.getElementById('content');
+            if (content) content.prepend(container);
+        }
+        return container;
+    }
+
+    function renderStations(stations) {
+        if (currentTab !== 'stations') return;
+        const container = document.getElementById('content');
+        if (!stations || stations.length === 0) {
+            container.innerHTML = '<p style="text-align:center;color:#999;padding:40px;">暂无充电站</p>';
+            return;
+        }
+
+        const mapContainer = ensureMapContainer();
+
+        const searchInput = document.getElementById('searchInput');
+        const aiInput = document.getElementById('aiInput');
+        const searchVal = searchInput ? searchInput.value : '';
+        const aiVal = aiInput ? aiInput.value : '';
+        const focusedId = document.activeElement ? document.activeElement.id : '';
+        const aiResponseEl = document.getElementById('aiResponse');
+        const aiResponseHTML = aiResponseEl ? aiResponseEl.innerHTML : '';
+        const aiResponseClass = aiResponseEl ? aiResponseEl.className : 'ai-response';
+        const searchResultsEl = document.getElementById('searchResults');
+        const searchResultsHTML = searchResultsEl ? searchResultsEl.innerHTML : '';
+        const searchResultsDisplay = searchResultsEl ? searchResultsEl.style.display : 'none';
+
+        let topHtml = `
+            <div id="topSection">
+                <!-- 扫码充电按钮 -->
+                <div class="scan-row">
+                    <button class="btn-scan" onclick="openScanner()">📷 扫码充电</button>
+                    <button class="btn-manual" onclick="manualInput()">⌨️ 手动</button>
+                </div>
+
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="🔍 输入桩号搜索（如 A01）" value="${searchVal}" 
+                           onkeydown="if(event.key==='Enter' && !window.isComposing) searchSocket()"
+                           oncompositionstart="window.isComposing = true" 
+                           oncompositionend="window.isComposing = false">
+                    <button class="btn-search" onclick="searchSocket()">搜索</button>
+                </div>
+                <div class="search-results" id="searchResults" style="display:${searchResultsDisplay};">${searchResultsHTML}</div>
+
+                <div class="ai-section">
+                    <div class="ai-header">🤖 AI 智能助手</div>
+                    <div class="ai-input-row">
+                        <input type="text" id="aiInput" placeholder="输入问题，如：有空桩吗？怎么收费？" value="${aiVal}" 
+                               onkeydown="if(event.key==='Enter' && !window.isComposing) askAI()"
+                               oncompositionstart="window.isComposing = true" 
+                               oncompositionend="window.isComposing = false">
+                        <button class="btn-ask" onclick="askAI()">问一问</button>
+                    </div>
+                    <div class="${aiResponseClass}" id="aiResponse">${aiResponseHTML}</div>
+                </div>
+
+                <div class="price-info">
+                    💰 充电费: <span id="priceDisplay2">加载中...</span> 元/分钟 &nbsp;|&nbsp;
+                    🅿️ 占位费: <span id="parkingPriceDisplay">加载中...</span> 元/分钟
+                    <div style="font-size:13px;color:#888;margin-top:4px;">⏱ 费用实时更新中...</div>
+                </div>
+            </div>
+        `;
+
+        let cardsHtml = '';
+        stations.forEach(station => {
+            let freeCount = station.sockets.filter(s => s.status === '空闲').length;
+            cardsHtml += `
+                <div class="station-card">
+                    <div class="station-name">📍 ${station.name}</div>
+                    <div class="station-address">${station.address} · 空闲 ${freeCount}/${station.sockets.length}</div>
+                    <div class="socket-grid">
+            `;
+            station.sockets.forEach(socket => {
+                let statusClass = 'socket-free';
+                let statusText = '空闲';
+                let subText = '';
+                let feeText = '';
+                let actionHint = '';
+                let onclick = '';
+                let ownerTag = '';
+                
+                const isOwner = socket.user === currentUsername;
+                const isReserver = socket.reservation_user === currentUsername;
+                
+                if (socket.status === '空闲') {
+                    statusClass = 'socket-free';
+                    statusText = '空闲';
+                    actionHint = '点击充电或预约';
+                    onclick = `onclick="showSocketActions(${socket.id}, '${socket.num}', '空闲')"`;
+                } else if (socket.status === '占用') {
+                    if (isOwner) {
+                        statusClass = 'socket-occupied-self';
+                        statusText = '⚡我的充电';
+                        actionHint = '点击查看详情';
+                        onclick = `onclick="openChargingModal(${socket.id}, '${socket.num}', ${socket.remain_minutes}, ${socket.current_fee})"`;
+                    } else {
+                        statusClass = 'socket-occupied';
+                        statusText = '⚡充电中';
+                        subText = `剩余 ${socket.remain_minutes}min`;
+                        ownerTag = `👤 ${socket.user}`;
+                        onclick = `onclick="showToast('此插座已被 ${socket.user} 占用')"`;
+                    }
+                    if (socket.current_fee > 0 && isOwner) {
+                        feeText = `💰 ${socket.current_fee.toFixed(2)}元`;
+                    }
+                } else if (socket.status === '预约') {
+                    if (isReserver) {
+                        statusClass = 'socket-reserved';
+                        statusText = '📅我的预约';
+                        subText = `剩余 ${socket.remain_minutes}min`;
+                        actionHint = '点击管理预约';
+                        onclick = `onclick="openReservationAction(${socket.id}, '${socket.num}')"`;
+                    } else {
+                        statusClass = 'socket-reserved';
+                        statusText = '📅已预约';
+                        subText = `剩余 ${socket.remain_minutes}min`;
+                        ownerTag = `👤 ${socket.reservation_user}`;
+                        onclick = `onclick="showToast('此插座已被 ${socket.reservation_user} 预约')"`;
+                    }
+                } else if (socket.status === '待移车') {
+                    statusClass = 'socket-parking';
+                    statusText = '🚗待移车';
+                    if (socket.parking_minutes > 0) {
+                        subText = `占位 ${socket.parking_minutes}min`;
+                        feeText = `💰 ${socket.current_fee.toFixed(2)}元`;
+                    } else {
+                        subText = '免费时段';
+                    }
+                    if (isOwner) {
+                        onclick = `onclick="openParkingModal(${socket.id}, '${socket.num}')"`;
+                    } else {
+                        ownerTag = `👤 ${socket.user}`;
+                        onclick = `onclick="showToast('此插座由 ${socket.user} 使用中')"`;
+                    }
+                }
+                
+                cardsHtml += `
+                    <div class="socket-item ${statusClass}" ${onclick}>
+                        ${socket.num}
+                        <span class="sub">${statusText} ${subText}</span>
+                        ${feeText ? `<span class="fee">${feeText}</span>` : ''}
+                        ${ownerTag ? `<span class="owner-tag">${ownerTag}</span>` : ''}
+                        ${actionHint ? `<span class="action-hint">${actionHint}</span>` : ''}
+                    </div>
+                `;
+            });
+            cardsHtml += `</div></div>`;
+        });
+
+        container.innerHTML = topHtml + cardsHtml;
+
+        const existingMap = document.getElementById('mapContainer');
+        if (existingMap) {
+            if (existingMap.parentNode) {
+                existingMap.parentNode.removeChild(existingMap);
+            }
+            container.prepend(existingMap);
+        } else {
+            container.prepend(mapContainer);
+        }
+
+        if (!window.isComposing) {
+            if (focusedId === 'searchInput') {
+                const el = document.getElementById('searchInput');
+                if (el) {
+                    el.focus();
+                    el.setSelectionRange(searchVal.length, searchVal.length);
+                }
+            } else if (focusedId === 'aiInput') {
+                const el = document.getElementById('aiInput');
+                if (el) {
+                    el.focus();
+                    el.setSelectionRange(aiVal.length, aiVal.length);
+                }
+            }
+        }
+
+        fetch('/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                const el1 = document.getElementById('priceDisplay2');
+                const el2 = document.getElementById('parkingPriceDisplay');
+                if (el1) el1.textContent = data.charge_price || 0.05;
+                if (el2) el2.textContent = data.parking_price || 0.10;
+                const maxReserve = data.max_reserve_minutes || 120;
+                const reserveInput = document.getElementById('reserveDuration');
+                if (reserveInput) {
+                    reserveInput.max = maxReserve;
+                    reserveInput.placeholder = '最大' + maxReserve + '分钟';
+                }
+            })
+            .catch(err => {});
+
+        if (!mapInitialized && stations && stations.length > 0) {
+            setTimeout(function() { 
+                initMap(stations); 
+                mapInitialized = true; 
+            }, 300);
+        } else if (mapInitialized) {
+            setTimeout(function() {
+                const mapInner = document.getElementById('mapInner');
+                if (mapInner && mapInner.innerHTML.trim() === '' && document.getElementById('mapContainer')) {
+                    fetch('/api/stations')
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data && data.length > 0) {
+                                initMap(data);
+                            }
+                        })
+                        .catch(err => {});
+                }
+            }, 500);
+        }
+    }
+
+    // ==================== 地图和导航 ====================
+    function initMap(stations) {
+        const container = document.getElementById('mapContainer');
+        if (!container) return;
+        container.style.display = 'block';
+        
+        let hasCoordinates = false;
+        const coordStations = [];
+        stations.forEach(s => { if (s.latitude && s.longitude) { hasCoordinates = true; coordStations.push(s); } });
+        
+        if (!hasCoordinates) {
+            container.innerHTML = `<div class="map-placeholder"><div class="icon">📍</div><div>暂无充电站坐标信息</div><div style="font-size:12px;color:#aaa;margin-top:4px;">管理员可在后台添加坐标</div></div>`;
+            return;
+        }
+        
+        if (typeof AMap !== 'undefined') {
+            try {
+                const mapInner = document.getElementById('mapInner');
+                if (!mapInner) { container.innerHTML = '<div id="mapInner" style="width:100%;height:100%;"></div>'; }
+                const map = new AMap.Map('mapInner', { zoom: 13, center: [104.06, 30.55] });
+                if (window._mapMarkers) { window._mapMarkers.forEach(function(m) { m.setMap(null); }); }
+                window._mapMarkers = [];
+                coordStations.forEach(function(station) {
+                    if (station.latitude && station.longitude) {
+                        const marker = new AMap.Marker({
+                            position: [station.longitude, station.latitude],
+                            title: station.name,
+                            label: { content: '<div style="background:#4A90D9;color:white;padding:4px 10px;border-radius:6px;font-size:12px;">' + station.name + '</div>', direction: 'top' }
+                        });
+                        marker.setMap(map);
+                        window._mapMarkers.push(marker);
+                        marker.on('click', function() {
+                            const info = new AMap.InfoWindow({
+                                content: `<div style="padding:10px;font-size:14px;"><strong>${station.name}</strong><br>${station.address || ''}<br><button onclick="openNavModal(${station.latitude}, ${station.longitude}, '${station.name}')" style="margin-top:8px;padding:6px 16px;background:#4A90D9;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">🧭 选择导航</button></div>`
+                            });
+                            info.open(map, marker.getPosition());
+                        });
+                    }
+                });
+                return;
+            } catch(e) { console.log('高德地图初始化失败', e); }
+        }
+        
+        let listHtml = `<div style="padding:12px 16px;background:#e3f2fd;height:100%;overflow-y:auto;"><div style="font-weight:600;margin-bottom:8px;font-size:14px;">📍 充电站位置</div>`;
+        coordStations.forEach(s => {
+            if (s.latitude && s.longitude) {
+                listHtml += `<div class="map-station-item"><span class="name">${s.name}</span><button class="nav-btn" onclick="openNavModal(${s.latitude}, ${s.longitude}, '${s.name}')">🧭 导航</button></div>`;
+            }
+        });
+        listHtml += '</div>';
+        container.innerHTML = listHtml;
+    }
+
+    function openNavModal(lat, lng, name) {
+        navLat = lat; navLng = lng; navName = name;
+        document.getElementById('navStationName').textContent = name;
+        document.getElementById('navModal').classList.add('active');
+    }
+
+    function closeNavModal() { document.getElementById('navModal').classList.remove('active'); }
+
+    function navigateTo(app) {
+        if (!navLat || !navLng) { showToast('❌ 导航坐标无效'); return; }
+        var url = '', name = encodeURIComponent(navName), lat = navLat, lng = navLng;
+        switch(app) {
+            case 'amap': url = 'https://uri.amap.com/marker?position=' + lng + ',' + lat + '&name=' + name; break;
+            case 'baidu': url = 'https://api.map.baidu.com/place/search?query=' + name + '&region=全国&output=html'; break;
+            case 'tencent': url = 'https://apis.map.qq.com/uri/v1/marker?marker=coord:' + lat + ',' + lng + ';title:' + name + '&referer=charger'; break;
+            case 'apple': url = 'http://maps.apple.com/?daddr=' + lat + ',' + lng + '&q=' + name; break;
+            default: showToast('❌ 不支持的导航软件'); return;
+        }
+        closeNavModal();
+        window.open(url, '_blank');
+        showToast('🧭 正在打开 ' + getAppName(app) + '...');
+    }
+
+    function getAppName(app) { var map = { 'amap': '高德地图', 'baidu': '百度地图', 'tencent': '腾讯地图', 'apple': '苹果地图' }; return map[app] || app; }
+
+    function closeUnpaidWarning() { document.getElementById('unpaidWarningModal').classList.remove('active'); }
+
+    // ==================== 搜索功能 ====================
+    function searchSocket() {
+        if (window.isComposing) return;
+        const query = document.getElementById('searchInput').value.trim();
+        if (!query) { showToast('请输入桩号'); return; }
+        
+        fetch('/api/search_socket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query })
+        })
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('searchResults');
+            if (!data.success) {
+                container.innerHTML = `<div style="color:#f44336;padding:8px;">❌ ${data.msg}</div>`;
+                container.style.display = 'block';
+                return;
+            }
+            let html = '<div style="font-weight:600;margin-bottom:8px;">🔍 搜索结果：</div>';
+            data.sockets.forEach(s => {
+                const canStart = s.status === '空闲' || s.status === '预约';
+                html += `
+                    <div class="result-item">
+                        <div class="info">
+                            <strong>${s.num}</strong> · ${s.station}
+                            <div class="status">状态：${s.status_text}</div>
+                        </div>
+                        ${canStart ? `<button class="btn-start" onclick="startFromSearch(${s.id}, '${s.num}')">⚡充电</button>` : `<button class="btn-start" disabled>不可用</button>`}
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            container.style.display = 'block';
+        })
+        .catch(err => { showToast('搜索失败'); });
+    }
+
+    function startFromSearch(socketId, num) {
+        fetch('/api/orders')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                    if (unpaid.length > 0) {
+                        document.getElementById('unpaidCount').textContent = unpaid.length;
+                        document.getElementById('unpaidWarningModal').classList.add('active');
+                        return;
+                    }
+                }
+                document.getElementById('searchResults').style.display = 'none';
+                currentSocketId = socketId;
+                currentSocketNum = num;
+                document.getElementById('modalSocketInfo').textContent = `插座 ${num}`;
+                updateFeePreview();
+                document.getElementById('chargeModal').classList.add('active');
+            })
+            .catch(err => {});
+    }
+
+    // ==================== AI 问询 ====================
+    function askAI() {
+        if (window.isComposing) return;
+        const query = document.getElementById('aiInput').value.trim();
+        if (!query) { showToast('请输入问题'); return; }
+        
+        const responseEl = document.getElementById('aiResponse');
+        responseEl.textContent = '🤔 思考中...';
+        responseEl.className = 'ai-response show';
+        
+        fetch('/api/ai_query', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                responseEl.textContent = data.response;
+            } else {
+                responseEl.textContent = '❌ ' + data.msg;
+            }
+        })
+        .catch(err => {
+            responseEl.textContent = '❌ 网络错误，请重试';
+        });
+    }
+
+    // ==================== 插座操作 ====================
+    function showSocketActions(socketId, num, status) {
+        if (status !== '空闲') { showToast(`插座 ${num} 当前状态: ${status}`); return; }
+        fetch('/api/orders').then(res => res.json()).then(data => {
+            if (data && data.length > 0) {
+                const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                if (unpaid.length > 0) { document.getElementById('unpaidCount').textContent = unpaid.length; document.getElementById('unpaidWarningModal').classList.add('active'); return; }
+            }
+            fetch('/api/user_info').then(res => res.json()).then(userData => {
+                if (!userData.success) return;
+                const modal = document.createElement('div');
+                modal.className = 'modal active';
+                modal.id = 'actionModal';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <div class="modal-title">🔌 插座 ${num}</div>
+                        <div style="text-align:center;padding:8px 0;color:#666;">请选择操作</div>
+                        ${!userData.reservation_allowed ? `<div style="background:#ffebee;padding:10px;border-radius:8px;margin:10px 0;font-size:14px;color:#c62828;text-align:center;">⚠️ 预约权限已暂停（违约 ${userData.violation_count} 次）</div>` : `<div style="background:#e8f5e9;padding:10px;border-radius:8px;margin:10px 0;font-size:13px;color:#2e7d32;text-align:center;">✅ 预约权限正常（违约 ${userData.violation_count}/3 次）</div>`}
+                        <div class="btn-row">
+                            <button class="btn btn-primary" onclick="openChargeModal(${socketId}, '${num}')">🔌 直接充电</button>
+                            <button class="btn btn-info" onclick="openReserveModal(${socketId}, '${num}')" ${!userData.reservation_allowed ? 'disabled' : ''}>📅 预约</button>
+                        </div>
+                        <div class="btn-row" style="margin-top:8px;"><button class="btn btn-secondary" onclick="closeActionModal()" style="flex:1;">取消</button></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                modal.addEventListener('click', function(e) { if (e.target === this) closeActionModal(); });
+            }).catch(err => {});
+        }).catch(err => {});
+    }
+
+    function closeActionModal() { const el = document.getElementById('actionModal'); if (el) el.remove(); }
+
+    function openChargeModal(socketId, num) {
+        closeActionModal();
+        currentSocketId = socketId;
+        currentSocketNum = num;
+        document.getElementById('modalSocketInfo').textContent = `插座 ${num} (空闲)`;
+        document.getElementById('chargeDuration').value = 30;
+        document.querySelectorAll('#chargeModal .duration-quick-btns .btn-sm').forEach(b => {
+            b.classList.toggle('active', parseInt(b.textContent) === 30);
+        });
+        updateFeePreview();
+        document.getElementById('chargeModal').classList.add('active');
+    }
+
+    function openReserveModal(socketId, num) {
+        closeActionModal();
+        currentSocketId = socketId;
+        currentSocketNum = num;
+        document.getElementById('reserveSocketInfo').textContent = `插座 ${num}`;
+        fetch('/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                const maxReserve = data.max_reserve_minutes || 120;
+                document.getElementById('reserveDuration').max = maxReserve;
+                document.getElementById('reserveDuration').placeholder = '最大' + maxReserve + '分钟';
+                let defaultVal = Math.min(30, maxReserve);
+                document.getElementById('reserveDuration').value = defaultVal;
+                document.querySelectorAll('#reserveModal .duration-quick-btns .btn-sm').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.textContent) === defaultVal);
+                });
+            })
+            .catch(err => {});
+        fetch('/api/user_info').then(res => res.json()).then(data => {
+            if (data.success && data.violation_count > 0) {
+                document.getElementById('reserveViolationInfo').style.display = 'block';
+                document.getElementById('reserveViolationCount').textContent = data.violation_count;
+            } else {
+                document.getElementById('reserveViolationInfo').style.display = 'none';
+            }
+        }).catch(err => {});
+        document.getElementById('reserveModal').classList.add('active');
+    }
+
+    function closeReserveModal() { document.getElementById('reserveModal').classList.remove('active'); }
+
+    function confirmReserve() {
+        if (!currentSocketId) { showToast('请选择插座'); return; }
+        const duration = parseInt(document.getElementById('reserveDuration').value) || 30;
+        fetch('/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                const maxReserve = data.max_reserve_minutes || 120;
+                if (duration < 1) { showToast('预约时长至少1分钟'); return; }
+                if (duration > maxReserve) { showToast('预约时长不能超过 ' + maxReserve + ' 分钟'); return; }
+                
+                fetch('/api/reserve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        socket_id: currentSocketId,
+                        user_id: currentUsername,
+                        duration: duration
+                    })
+                }).then(res => res.json()).then(data => {
+                    if (data.success) {
+                        showToast('✅ ' + data.msg);
+                        closeReserveModal();
+                        loadStations();
+                        loadUserInfo();
+                        updateReservationBadge();
+                        checkUnpaidOrders();
+                        loadUnreadCount();
+                    } else {
+                        showToast('❌ ' + data.msg);
+                    }
+                }).catch(err => { showToast('请求失败'); });
+            })
+            .catch(err => { showToast('加载设置失败'); });
+    }
+
+    function closeModal() { document.getElementById('chargeModal').classList.remove('active'); }
+
+    function confirmCharge() {
+        const duration = parseInt(document.getElementById('chargeDuration').value);
+        if (!duration || duration < 1) { showToast('请输入有效时长'); return; }
+        if (!currentSocketId) { showToast('请先选择插座'); return; }
+        fetch('/api/start_charge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ socket_id: currentSocketId, duration: duration, user_id: currentUsername })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closeModal();
+                loadStations();
+                loadUserInfo();
+                updateReservationBadge();
+                checkUnpaidOrders();
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 预约操作弹窗 ====================
+    function openReservationAction(socketId, num) {
+        fetch('/api/orders').then(res => res.json()).then(data => {
+            if (data && data.length > 0) {
+                const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                if (unpaid.length > 0) { document.getElementById('unpaidCount').textContent = unpaid.length; document.getElementById('unpaidWarningModal').classList.add('active'); return; }
+            }
+            fetch('/api/reservations').then(res => res.json()).then(resData => {
+                if (!resData.success) { showToast('加载失败'); return; }
+                const reservation = resData.reservations.find(r => r.socket_id === socketId);
+                if (!reservation) { showToast('未找到预约信息'); return; }
+                currentReservationId = reservation.id;
+                currentSocketId = socketId;
+                currentSocketNum = num;
+                document.getElementById('reservationActionInfo').textContent = `插座 ${num} · ${reservation.station_name}`;
+                document.getElementById('reservationActionCountdown').textContent = formatCountdown(reservation.remain_minutes);
+                document.getElementById('reservationActionModal').classList.add('active');
+                if (window.countdownTimer) clearInterval(window.countdownTimer);
+                let remaining = reservation.remain_minutes;
+                window.countdownTimer = setInterval(() => {
+                    if (remaining > 0) {
+                        remaining = Math.max(0, remaining - 1/60);
+                        document.getElementById('reservationActionCountdown').textContent = formatCountdown(Math.round(remaining));
+                        if (remaining <= 0) {
+                            clearInterval(window.countdownTimer);
+                            showToast('⏰ 预约已超时');
+                            closeReservationActionModal();
+                            loadStations();
+                            loadReservations();
+                        }
+                    }
+                }, 1000);
+            }).catch(err => { showToast('加载失败'); });
+        }).catch(err => {});
+    }
+
+    function formatCountdown(minutes) {
+        const mins = Math.floor(minutes);
+        const secs = Math.round((minutes - mins) * 60);
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+
+    function closeReservationActionModal() {
+        document.getElementById('reservationActionModal').classList.remove('active');
+        if (window.countdownTimer) { clearInterval(window.countdownTimer); window.countdownTimer = null; }
+    }
+
+    function startChargeFromReservationAction() {
+        if (!currentSocketId) { showToast('请选择插座'); return; }
+        closeReservationActionModal();
+        document.getElementById('modalSocketInfo').textContent = `插座 ${currentSocketNum} (已预约)`;
+        updateFeePreview();
+        document.getElementById('chargeModal').dataset.fromReservation = 'true';
+        document.getElementById('chargeModal').classList.add('active');
+        confirmCharge = function() {
+            const duration = parseInt(document.getElementById('chargeDuration').value);
+            if (!duration || duration < 1) { showToast('请输入有效时长'); return; }
+            if (!currentSocketId) { showToast('请先选择插座'); return; }
+            fetch('/api/start_from_reservation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ socket_id: currentSocketId, duration: duration })
+            }).then(res => res.json()).then(data => {
+                if (data.success) {
+                    showToast('✅ ' + data.msg);
+                    closeModal();
+                    loadStations();
+                    loadUserInfo();
+                    updateReservationBadge();
+                    checkUnpaidOrders();
+                    loadUnreadCount();
+                } else {
+                    showToast('❌ ' + data.msg);
+                }
+            }).catch(err => { showToast('请求失败'); });
+        };
+    }
+
+    function cancelReservationFromAction() {
+        if (!currentReservationId) { showToast('请选择要取消的预约'); return; }
+        if (!confirm('确认取消此预约吗？')) return;
+        fetch('/api/cancel_reservation_by_id', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reservation_id: currentReservationId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closeReservationActionModal();
+                loadStations();
+                loadUserInfo();
+                updateReservationBadge();
+                checkUnpaidOrders();
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 充电中弹窗 ====================
+    function openChargingModal(socketId, num, remain, fee) {
+        chargingSocketId = socketId;
+        document.getElementById('chargingSocketNum').textContent = num;
+        document.getElementById('chargingRemain').textContent = remain + ' 分钟';
+        document.getElementById('chargingFee').textContent = fee.toFixed(2);
+        document.getElementById('chargingElapsed').textContent = '0 分钟';
+        document.getElementById('chargingStartTime').textContent = '加载中...';
+        document.getElementById('chargingEndTime').textContent = '加载中...';
+        document.getElementById('chargingModal').classList.add('active');
+        if (window.chargingTimer) clearInterval(window.chargingTimer);
+        window.chargingTimer = setInterval(() => {
+            fetch('/api/stations').then(res => res.json()).then(data => {
+                for (let station of data) {
+                    for (let socket of station.sockets) {
+                        if (socket.id === socketId && socket.status === '占用') {
+                            document.getElementById('chargingRemain').textContent = socket.remain_minutes + ' 分钟';
+                            document.getElementById('chargingFee').textContent = socket.current_fee.toFixed(2);
+                            fetch(`/api/order_detail/${socket.order_id}`).then(res => res.json()).then(detail => {
+                                if (detail.success) {
+                                    const o = detail.order;
+                                    document.getElementById('chargingElapsed').textContent = o.actual_duration + ' 分钟';
+                                    document.getElementById('chargingStartTime').textContent = o.start;
+                                    document.getElementById('chargingEndTime').textContent = o.end;
+                                }
+                            }).catch(err => {});
+                            break;
+                        }
+                    }
+                }
+            }).catch(err => {});
+        }, 2000);
+    }
+
+    function closeChargingModal() {
+        document.getElementById('chargingModal').classList.remove('active');
+        if (window.chargingTimer) { clearInterval(window.chargingTimer); window.chargingTimer = null; }
+    }
+
+    function confirmStopCharge() {
+        if (!chargingSocketId) { showToast('请选择要停止的插座'); return; }
+        if (!confirm('确认停止充电吗？\n\n将按实际充电时长计费。')) return;
+        fetch('/api/stop_charge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ socket_id: chargingSocketId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closeChargingModal();
+                loadStations();
+                checkUnpaidOrders();
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 移车 ====================
+    function openParkingModal(socketId, num) {
+        parkingSocketId = socketId;
+        document.getElementById('parkingInfo').textContent = `插座 ${num} 充电已完成，请移车`;
+        document.getElementById('parkingFeeDisplay').textContent = '0.00';
+        document.getElementById('parkingModal').classList.add('active');
+        if (parkingTimer) clearInterval(parkingTimer);
+        parkingTimer = setInterval(() => {
+            fetch('/api/stations').then(res => res.json()).then(data => {
+                for (let station of data) {
+                    for (let socket of station.sockets) {
+                        if (socket.id === socketId && socket.status === '待移车') {
+                            document.getElementById('parkingFeeDisplay').textContent = (socket.parking_minutes * 0.10).toFixed(2);
+                            break;
+                        }
+                    }
+                }
+            }).catch(err => {});
+        }, 2000);
+    }
+
+    function closeParkingModal() {
+        document.getElementById('parkingModal').classList.remove('active');
+        if (parkingTimer) { clearInterval(parkingTimer); parkingTimer = null; }
+    }
+
+    function confirmMoveCar() {
+        if (!parkingSocketId) { showToast('请选择要移车的插座'); return; }
+        fetch('/api/move_car', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ socket_id: parkingSocketId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closeParkingModal();
+                loadStations();
+                checkUnpaidOrders();
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 预约列表 ====================
+    function loadReservations() {
+        if (currentTab !== 'reservations') return;
+        const container = document.getElementById('content');
+        if (window.reservationCountdownTimer) { clearInterval(window.reservationCountdownTimer); window.reservationCountdownTimer = null; }
+        fetch('/api/reservations').then(res => res.json()).then(data => {
+            if (currentTab !== 'reservations') return;
+            if (!data.success) { container.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>${data.msg}</p></div>`; return; }
+            const reservations = data.reservations;
+            updateReservationBadge();
+            if (!reservations || reservations.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="icon">📅</div><p>暂无预约记录</p><p style="font-size:14px;color:#aaa;margin-top:8px;">去充电站预约空闲插座吧</p></div>`;
+                return;
+            }
+            let html = '<div class="order-list"><p style="font-size:14px;color:#888;margin-bottom:12px;">📅 您的预约列表</p>';
+            window.reservationData = {};
+            reservations.forEach(r => {
+                let countdownClass = 'countdown';
+                if (r.remain_minutes < 5) countdownClass += ' danger';
+                else if (r.remain_minutes < 10) countdownClass += ' warning';
+                window.reservationData[r.id] = r.remain_minutes;
+                html += `
+                    <div class="reservation-item" style="border-color: #90caf9; background: #e3f2fd;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="font-size:17px;font-weight:600;">🔌 ${r.station_name} - ${r.socket_num}</span>
+                            <span class="badge badge-reserved">⏳ 待使用</span>
+                        </div>
+                        <div style="font-size:14px;color:#555;margin-top:4px;">预约时间: ${r.reservation_time}</div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                            <span style="font-size:14px;color:#555;">剩余时间</span>
+                            <span class="${countdownClass}" id="countdown_${r.id}">${formatCountdown(r.remain_minutes)}</span>
+                        </div>
+                        <div class="reservation-actions">
+                            <button class="btn-sm btn-sm-start" onclick="startReservationCharge(${r.socket_id}, '${r.socket_num}')">🔌 开始充电</button>
+                            <button class="btn-sm btn-sm-cancel" onclick="cancelReservation(${r.id})">❌ 取消预约</button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+            window.reservationCountdownTimer = setInterval(() => {
+                let hasActive = false;
+                for (let id in window.reservationData) {
+                    const el = document.getElementById(`countdown_${id}`);
+                    if (el) {
+                        let currentMinutes = window.reservationData[id];
+                        if (currentMinutes > 0) {
+                            currentMinutes = Math.max(0, currentMinutes - 1/60);
+                            window.reservationData[id] = currentMinutes;
+                            el.textContent = formatCountdown(Math.round(currentMinutes));
+                            if (currentMinutes < 5) el.className = 'countdown danger';
+                            else if (currentMinutes < 10) el.className = 'countdown warning';
+                            if (currentMinutes > 0) hasActive = true;
+                        } else {
+                            el.textContent = '00:00';
+                            el.className = 'countdown danger';
+                        }
+                    }
+                }
+                if (!hasActive && Object.keys(window.reservationData).length > 0) {
+                    let allExpired = true;
+                    for (let id in window.reservationData) { if (window.reservationData[id] > 0) { allExpired = false; break; } }
+                    if (allExpired) { setTimeout(() => { loadReservations(); loadStations(); }, 2000); }
+                }
+            }, 1000);
+        }).catch(err => { if (currentTab === 'reservations') { container.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>加载失败</p></div>`; } });
+    }
+
+    function updateReservationBadge() {
+        fetch('/api/reservations').then(res => res.json()).then(data => {
+            const badge = document.getElementById('reservationBadge');
+            if (data.success && data.reservations && data.reservations.length > 0) {
+                badge.textContent = data.reservations.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }).catch(err => {});
+    }
+
+    function startReservationCharge(socketId, num) {
+        fetch('/api/orders').then(res => res.json()).then(data => {
+            if (data && data.length > 0) {
+                const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                if (unpaid.length > 0) { document.getElementById('unpaidCount').textContent = unpaid.length; document.getElementById('unpaidWarningModal').classList.add('active'); return; }
+            }
+            currentSocketId = socketId;
+            currentSocketNum = num;
+            document.getElementById('modalSocketInfo').textContent = `插座 ${num} (已预约)`;
+            updateFeePreview();
+            document.getElementById('chargeModal').dataset.fromReservation = 'true';
+            document.getElementById('chargeModal').classList.add('active');
+            confirmCharge = function() {
+                const duration = parseInt(document.getElementById('chargeDuration').value);
+                if (!duration || duration < 1) { showToast('请输入有效时长'); return; }
+                if (!currentSocketId) { showToast('请先选择插座'); return; }
+                fetch('/api/start_from_reservation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ socket_id: currentSocketId, duration: duration })
+                }).then(res => res.json()).then(data => {
+                    if (data.success) {
+                        showToast('✅ ' + data.msg);
+                        closeModal();
+                        loadStations();
+                        loadUserInfo();
+                        updateReservationBadge();
+                        checkUnpaidOrders();
+                        loadUnreadCount();
+                    } else {
+                        showToast('❌ ' + data.msg);
+                    }
+                }).catch(err => { showToast('请求失败'); });
+            };
+        }).catch(err => {});
+    }
+
+    function cancelReservation(reservationId) {
+        if (!confirm('确认取消此预约吗？')) return;
+        fetch('/api/cancel_reservation_by_id', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reservation_id: reservationId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                loadReservations();
+                loadStations();
+                loadUserInfo();
+                updateReservationBadge();
+                checkUnpaidOrders();
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 订单列表 ====================
+    function loadOrders() {
+        if (currentTab !== 'orders') return;
+        const container = document.getElementById('content');
+        container.innerHTML = '<p style="text-align:center;color:#999;padding:40px;">⏳ 加载中...</p>';
+        fetch('/api/orders').then(res => res.json()).then(data => {
+            if (currentTab !== 'orders') return;
+            if (!data || data.length === 0) { container.innerHTML = '<div class="empty-state"><div class="icon">📋</div><p>暂无充电记录</p></div>'; return; }
+            let html = '<div class="order-list"><p style="font-size:14px;color:#888;margin-bottom:12px;">👆 点击订单查看费用明细</p>';
+            data.forEach(order => {
+                let badge = 'badge-done', statusText = '已完成';
+                if (order.status === '充电中') { badge = 'badge-charging'; statusText = '⚡充电中'; }
+                else if (order.status === '待移车') { badge = 'badge-parking'; statusText = '🚗待移车'; }
+                else if (order.status === '已取消') { badge = 'badge-cancel'; statusText = '已取消'; }
+                else if (order.status === '待支付') { badge = 'badge-unpaid'; statusText = '⏳待支付'; }
+                const totalFee = order.total_fee || order.charge_fee || 0;
+                const paymentStatus = order.payment_status || '未支付';
+                const paymentDisplay = paymentStatus === '已支付' ? '<span class="payment-status-paid">✅ 已支付</span>' : '<span class="payment-status-unpaid">⏰ 未支付</span>';
+                let feeDisplay = '';
+                if (order.status === '已取消' && order.charge_fee > 0) { feeDisplay = `实际费用: ${order.charge_fee.toFixed(2)}元`; }
+                html += `
+                    <div class="order-item" onclick="showOrderDetail(${order.id})">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                            <span style="font-size:17px;font-weight:600;">🔌 插座 ${order.socket_id}</span>
+                            <div><span class="badge ${badge}">${statusText}</span> &nbsp;${paymentDisplay}</div>
+                        </div>
+                        <div style="font-size:14px;color:#8895a7;margin-top:4px;">
+                            ${order.start} ${order.status === '已取消' ? '→ ' + (order.actual_end || '已取消') : ''}
+                            (${order.status === '已取消' ? order.actual_duration + '分钟' : order.duration + '分钟'})
+                            ${feeDisplay ? ' | ' + feeDisplay : ''}
+                        </div>
+                        <div class="fee-info">
+                            💰 合计: <strong>${totalFee.toFixed(2)}元</strong>
+                            ${order.charge_fee > 0 ? ` (充电费: ${order.charge_fee.toFixed(2)}元` : ''}
+                            ${order.parking_fee > 0 ? ` + 占位费: ${order.parking_fee.toFixed(2)}元)` : order.charge_fee > 0 ? ')' : ''}
+                        </div>
+                        ${order.status === '待支付' && paymentStatus === '未支付' ? `
+                            <div class="order-actions">
+                                <button class="btn-pay" onclick="event.stopPropagation();showPaymentModal(${order.id})">💳 去支付</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }).catch(err => { if (currentTab === 'orders') { container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>加载失败</p></div>'; } });
+    }
+
+    // ==================== 支付相关 ====================
+    function showPaymentModal(orderId) {
+        currentPaymentOrderId = orderId;
+        document.getElementById('paymentOrderId').textContent = orderId;
+        fetch(`/api/order_detail/${orderId}`).then(res => res.json()).then(data => {
+            if (data.success) { document.getElementById('paymentAmount').textContent = data.order.total_fee.toFixed(2); }
+        }).catch(err => {});
+        document.getElementById('paymentModal').classList.add('active');
+    }
+
+    function closePaymentModal() { document.getElementById('paymentModal').classList.remove('active'); currentPaymentOrderId = null; }
+
+    function confirmPayment() {
+        if (!currentPaymentOrderId) { showToast('请选择要支付的订单'); return; }
+        fetch('/api/pay_order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_id: currentPaymentOrderId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closePaymentModal();
+                loadOrders();
+                checkUnpaidOrders();
+                document.getElementById('userPaymentStatus').style.display = 'none';
+                loadUnreadCount();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    function skipPayment() {
+        if (!currentPaymentOrderId) { showToast('请选择要支付的订单'); return; }
+        fetch('/api/skip_payment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_id: currentPaymentOrderId })
+        }).then(res => res.json()).then(data => {
+            if (data.success) { showToast('⏰ ' + data.msg); closePaymentModal(); loadOrders(); }
+            else { showToast('❌ ' + data.msg); }
+        }).catch(err => { showToast('请求失败'); });
+    }
+
+    // ==================== 订单详情 ====================
+    function showOrderDetail(orderId) {
+        currentDetailOrderId = orderId;
+        if (detailRefreshTimer) { clearInterval(detailRefreshTimer); detailRefreshTimer = null; }
+        fetchOrderDetail(orderId);
+        detailRefreshTimer = setInterval(() => { fetchOrderDetail(orderId); }, 2000);
+    }
+
+    function fetchOrderDetail(orderId) {
+        fetch(`/api/order_detail/${orderId}`).then(res => res.json()).then(data => {
+            if (!data.success) { return; }
+            const o = data.order;
+            document.getElementById('detailId').textContent = '#' + o.id;
+            document.getElementById('detailSocket').textContent = '插座 ' + o.socket_id;
+            document.getElementById('detailUser').textContent = o.user;
+            document.getElementById('detailStart').textContent = o.start;
+            document.getElementById('detailEnd').textContent = o.end;
+            document.getElementById('detailActualEnd').textContent = o.actual_end || '进行中...';
+            document.getElementById('detailDuration').textContent = o.duration + ' 分钟';
+            document.getElementById('detailActualDuration').textContent = (o.actual_duration || 0) + ' 分钟';
+            document.getElementById('detailChargeFee').textContent = (o.charge_fee || 0).toFixed(2) + ' 元';
+            document.getElementById('detailParkingFee').textContent = (o.parking_fee || 0).toFixed(2) + ' 元';
+            const paymentStatus = o.payment_status || '未支付';
+            const paymentDisplay = paymentStatus === '已支付' ? '<span class="payment-status-paid">✅ 已支付</span>' : '<span class="payment-status-unpaid">⏰ 未支付</span>';
+            document.getElementById('detailPaymentStatus').innerHTML = paymentDisplay;
+            let statusText = o.status, statusColor = '#e8f5e9', badge = '';
+            if (o.status === '充电中') { statusText = '⚡ 充电中'; statusColor = '#fff3e0'; badge = '<span class="live-badge">LIVE</span>'; }
+            else if (o.status === '待移车') { statusText = '🚗 待移车'; statusColor = '#ffcdd2'; }
+            else if (o.status === '已完成') { statusText = '✅ 已完成'; statusColor = '#e8f5e9'; }
+            else if (o.status === '已取消') { statusText = '已取消（按实际时长计费）'; statusColor = '#e0e0e0'; }
+            else if (o.status === '待支付') { statusText = '⏳ 待支付'; statusColor = '#fff3e0'; }
+            document.getElementById('detailStatusText').innerHTML = `<span style="background:${statusColor};padding:4px 16px;border-radius:14px;font-size:14px;font-weight:600;">${statusText}</span> ${badge}`;
+            document.getElementById('detailLiveBadge').innerHTML = badge;
+            const total = (o.charge_fee || 0) + (o.parking_fee || 0);
+            document.getElementById('detailTotal').textContent = total.toFixed(2) + ' 元';
+            const btnRow = document.getElementById('detailBtnRow');
+            if (o.status === '待支付' && paymentStatus === '未支付') {
+                btnRow.innerHTML = `<button class="btn btn-success" onclick="closeOrderDetail();showPaymentModal(${o.id})" style="flex:1;">💳 去支付</button><button class="btn btn-secondary" onclick="closeOrderDetail()" style="flex:1;">关闭</button>`;
+            } else {
+                btnRow.innerHTML = `<button class="btn btn-secondary" onclick="closeOrderDetail()" style="flex:1;">关闭</button>`;
+            }
+            if (o.status === '已完成' || o.status === '已取消') {
+                if (detailRefreshTimer) { clearInterval(detailRefreshTimer); detailRefreshTimer = null; }
+            }
+            document.getElementById('orderDetailModal').classList.add('active');
+        }).catch(err => {});
+    }
+
+    function closeOrderDetail() {
+        document.getElementById('orderDetailModal').classList.remove('active');
+        if (detailRefreshTimer) { clearInterval(detailRefreshTimer); detailRefreshTimer = null; }
+        currentDetailOrderId = null;
+    }
+
+    function resetConfirmCharge() {
+        confirmCharge = function() {
+            const duration = parseInt(document.getElementById('chargeDuration').value);
+            if (!duration || duration < 1) { showToast('请输入有效时长'); return; }
+            if (!currentSocketId) { showToast('请先选择插座'); return; }
+            fetch('/api/start_charge', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ socket_id: currentSocketId, duration: duration, user_id: currentUsername })
+            }).then(res => res.json()).then(data => {
+                if (data.success) {
+                    showToast('✅ ' + data.msg);
+                    closeModal();
+                    loadStations();
+                    loadUserInfo();
+                    updateReservationBadge();
+                    checkUnpaidOrders();
+                    loadUnreadCount();
+                } else {
+                    showToast('❌ ' + data.msg);
+                }
+            }).catch(err => { showToast('请求失败'); });
+        };
+    }
+
+    // ==================== 扫码充电 ====================
+    let html5QrCode = null;
+
+    function openScanner() {
+        fetch('/api/orders')
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    const unpaid = data.filter(o => o.status === '待支付' && o.payment_status === '未支付');
+                    if (unpaid.length > 0) {
+                        document.getElementById('unpaidCount').textContent = unpaid.length;
+                        document.getElementById('unpaidWarningModal').classList.add('active');
+                        return;
+                    }
+                }
+                createScannerModal();
+            })
+            .catch(err => {
+                createScannerModal();
+            });
+    }
+
+    function createScannerModal() {
+        const modal = document.createElement('div');
+        modal.className = 'modal active';
+        modal.id = 'scannerModal';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:400px;">
+                <div class="modal-title">📷 扫码充电</div>
+                <div style="text-align:center;font-size:13px;color:#888;margin-bottom:8px;">
+                    将充电桩二维码放入框内自动识别
+                </div>
+                <div id="scannerContainer" style="width:100%;height:280px;background:#000;border-radius:10px;overflow:hidden;position:relative;">
+                    <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.3);font-size:14px;text-align:center;pointer-events:none;">
+                        📷 对准二维码
+                    </div>
+                </div>
+                <div style="text-align:center;margin-top:8px;font-size:13px;color:#888;" id="scanStatus">等待扫码...</div>
+                <div style="text-align:center;margin-top:4px;font-size:12px;color:#aaa;">
+                    支持格式: CHARGER:A01 或 A01
+                </div>
+                <div class="btn-row" style="margin-top:12px;">
+                    <button class="btn btn-secondary" onclick="closeScanner()" style="flex:1;">取消</button>
+                    <button class="btn btn-primary" onclick="manualInput()" style="flex:1;">手动输入</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.classList.add('active');
+
+        if (typeof Html5Qrcode === 'undefined') {
+            document.getElementById('scannerContainer').innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:white;background:#1a1a2e;padding:20px;">
+                    <div style="font-size:40px;">📷</div>
+                    <div style="margin-top:12px;font-size:14px;text-align:center;">扫码库加载中...</div>
+                    <button onclick="closeScanner();showToast('请使用手动输入')" style="margin-top:12px;padding:6px 16px;background:#4A90D9;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">手动输入</button>
+                </div>
+            `;
+            document.getElementById('scanStatus').textContent = '⚠️ 扫码库加载中...';
+            return;
+        }
+
+        try {
+            html5QrCode = new Html5Qrcode("scannerContainer");
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 15, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+                function(decodedText) {
+                    document.getElementById('scanStatus').textContent = '✅ 识别成功: ' + decodedText;
+                    closeScanner();
+                    handleScanResult(decodedText);
+                },
+                function(errorMessage) {}
+            );
+            document.getElementById('scanStatus').textContent = '📷 请将二维码放入框内';
+        } catch(e) {
+            document.getElementById('scannerContainer').innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:white;background:#1a1a2e;padding:20px;">
+                    <div style="font-size:40px;">📷</div>
+                    <div style="margin-top:12px;font-size:14px;text-align:center;">无法启动摄像头</div>
+                    <button onclick="closeScanner();showToast('请使用手动输入')" style="margin-top:12px;padding:6px 16px;background:#4A90D9;color:white;border:none;border-radius:6px;cursor:pointer;font-size:13px;">手动输入</button>
+                </div>
+            `;
+            document.getElementById('scanStatus').textContent = '❌ 摄像头启动失败';
+        }
+    }
+
+    function closeScanner() {
+        if (html5QrCode) {
+            html5QrCode.stop().then(function() { html5QrCode.clear(); }).catch(function(err) {});
+            html5QrCode = null;
+        }
+        const modal = document.getElementById('scannerModal');
+        if (modal) modal.remove();
+    }
+
+    function manualInput() {
+        closeScanner();
+        document.getElementById('searchInput').focus();
+        showToast('📝 请手动输入桩号');
+    }
+
+    function handleScanResult(result) {
+        let socketNum = result.trim().toUpperCase();
+        if (result.includes(':')) {
+            socketNum = result.split(':')[result.split(':').length - 1].trim().toUpperCase();
+        }
+        try {
+            const json = JSON.parse(result);
+            if (json.socket) socketNum = json.socket.trim().toUpperCase();
+        } catch(e) {}
+
+        fetch('/api/search_socket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: socketNum })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && data.sockets.length > 0) {
+                const socket = data.sockets[0];
+                if (socket.status === '空闲') {
+                    showToast('✅ 识别到插座: ' + socket.num);
+                    setTimeout(function() { openChargeModal(socket.id, socket.num); }, 300);
+                } else if (socket.status === '预约') {
+                    showToast('📅 插座 ' + socket.num + ' 已被预约');
+                } else {
+                    showToast('❌ 插座 ' + socket.num + ' 当前状态: ' + socket.status_text);
+                }
+            } else {
+                showToast('❌ 未找到插座: ' + socketNum);
+            }
+        })
+        .catch(err => {
+            showToast('❌ 查询失败，请手动输入');
+        });
+    }
+
+    // ==================== 事件绑定 ====================
+    document.getElementById('chargeModal').addEventListener('click', function(e) { if (e.target === this) { closeModal(); resetConfirmCharge(); } });
+    document.getElementById('reserveModal').addEventListener('click', function(e) { if (e.target === this) closeReserveModal(); });
+    document.getElementById('parkingModal').addEventListener('click', function(e) { if (e.target === this) closeParkingModal(); });
+    document.getElementById('orderDetailModal').addEventListener('click', function(e) { if (e.target === this) closeOrderDetail(); });
+    document.getElementById('chargingModal').addEventListener('click', function(e) { if (e.target === this) closeChargingModal(); });
+    document.getElementById('reservationActionModal').addEventListener('click', function(e) { if (e.target === this) closeReservationActionModal(); });
+    document.getElementById('paymentModal').addEventListener('click', function(e) { if (e.target === this) closePaymentModal(); });
+    document.getElementById('navModal').addEventListener('click', function(e) { if (e.target === this) closeNavModal(); });
+    document.getElementById('unpaidWarningModal').addEventListener('click', function(e) { if (e.target === this) closeUnpaidWarning(); });
+    document.getElementById('messageModal').addEventListener('click', function(e) { if (e.target === this) closeMessageModal(); });
+
+    resetConfirmCharge();
+    updateReservationBadge();
+    loadUnreadCount();
+</script>
+</body>
+</html>

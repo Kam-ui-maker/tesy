@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>充电桩管理系统 - 登录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-box {
+            background: white;
+            padding: 40px 35px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 400px;
+            max-width: 95%;
+            transition: all 0.3s;
+        }
+        .login-box h1 {
+            text-align: center;
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        .login-box .subtitle {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        .login-box label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 16px;
+            transition: border-color 0.3s;
+        }
+        .login-box input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        .login-box .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .login-box .btn-login:active {
+            transform: scale(0.97);
+        }
+        .login-box .btn-login:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .login-box .role-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .login-box .role-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #888;
+        }
+        .login-box .role-btn.active-user {
+            border-color: #4CAF50;
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .login-box .role-btn.active-admin {
+            border-color: #667eea;
+            background: #e8eaf6;
+            color: #3f51b5;
+        }
+        .login-box .role-btn.active-register {
+            border-color: #ff9800;
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .login-box .error-msg {
+            color: #d32f2f;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 12px;
+            min-height: 20px;
+        }
+        .login-box .success-msg {
+            color: #2e7d32;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 12px;
+            min-height: 20px;
+        }
+        .login-box .hint {
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 16px;
+            line-height: 1.8;
+        }
+        .login-box .hint span {
+            font-weight: 600;
+            color: #667eea;
+        }
+        .login-box .register-fields {
+            display: none;
+        }
+        .login-box .register-fields.show {
+            display: block;
+        }
+        .login-box .login-fields {
+            display: block;
+        }
+        .login-box .login-fields.hide {
+            display: none;
+        }
+        .btn-register {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-register:active {
+            transform: scale(0.97);
+        }
+        .btn-register:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>⚡ 智能充电桩</h1>
+        <div class="subtitle" id="modeTitle">用户登录</div>
+        
+        <div id="errorMsg" class="error-msg"></div>
+        <div id="successMsg" class="success-msg"></div>
+        
+        <!-- 登录/注册模式选择 -->
+        <div class="role-select">
+            <button class="role-btn active-user" id="roleLogin" onclick="setMode('login')">🔐 登录</button>
+            <button class="role-btn" id="roleRegister" onclick="setMode('register')">📝 注册</button>
+        </div>
+        
+        <!-- 登录表单 -->
+        <div id="loginForm" class="login-fields">
+            <label>用户名</label>
+            <input type="text" id="username" placeholder="请输入用户名" value="user">
+            
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请输入密码" value="user123">
+            
+            <button class="btn-login" id="loginBtn" onclick="doLogin()">登 录</button>
+        </div>
+        
+        <!-- 注册表单 -->
+        <div id="registerForm" class="register-fields">
+            <label>用户名（至少3个字符）</label>
+            <input type="text" id="regUsername" placeholder="请设置用户名">
+            
+            <label>密码（至少4个字符）</label>
+            <input type="password" id="regPassword" placeholder="请设置密码">
+            
+            <label>确认密码</label>
+            <input type="password" id="regConfirmPassword" placeholder="请再次输入密码">
+            
+            <button class="btn-register" id="registerBtn" onclick="doRegister()">📝 注册</button>
+        </div>
+        
+        <div class="hint">
+            👤 测试用户: <span>user</span> / 密码: <span>user123</span><br>
+            👑 管理员: <span>admin</span> / 密码: <span>admin123</span>
+        </div>
+    </div>
+    
+    <script>
+        let currentMode = 'login';
+        
+        function setMode(mode) {
+            currentMode = mode;
+            const loginBtn = document.getElementById('roleLogin');
+            const registerBtn = document.getElementById('roleRegister');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const title = document.getElementById('modeTitle');
+            
+            if (mode === 'login') {
+                loginBtn.className = 'role-btn active-user';
+                registerBtn.className = 'role-btn';
+                loginForm.className = 'login-fields';
+                registerForm.className = 'register-fields';
+                title.textContent = '用户登录';
+                document.getElementById('errorMsg').textContent = '';
+                document.getElementById('successMsg').textContent = '';
+            } else {
+                loginBtn.className = 'role-btn';
+                registerBtn.className = 'role-btn active-register';
+                loginForm.className = 'login-fields hide';
+                registerForm.className = 'register-fields show';
+                title.textContent = '用户注册';
+                document.getElementById('errorMsg').textContent = '';
+                document.getElementById('successMsg').textContent = '';
+            }
+        }
+        
+        function showError(msg) {
+            document.getElementById('errorMsg').textContent = '❌ ' + msg;
+            document.getElementById('successMsg').textContent = '';
+        }
+        
+        function showSuccess(msg) {
+            document.getElementById('successMsg').textContent = '✅ ' + msg;
+            document.getElementById('errorMsg').textContent = '';
+        }
+        
+        function doLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const btn = document.getElementById('loginBtn');
+            
+            if (!username || !password) {
+                showError('请输入用户名和密码');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '登录中...';
+            
+            fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.role === 'admin') {
+                        window.location.href = '/admin';
+                    } else {
+                        window.location.href = '/user';
+                    }
+                } else {
+                    showError(data.msg);
+                }
+            })
+            .catch(err => {
+                showError('网络错误，请重试');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '登 录';
+            });
+        }
+        
+        function doRegister() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const confirmPassword = document.getElementById('regConfirmPassword').value.trim();
+            const btn = document.getElementById('registerBtn');
+            
+            if (!username) {
+                showError('请输入用户名');
+                return;
+            }
+            if (username.length < 3) {
+                showError('用户名至少3个字符');
+                return;
+            }
+            if (!password) {
+                showError('请输入密码');
+                return;
+            }
+            if (password.length < 4) {
+                showError('密码至少4个字符');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showError('两次密码输入不一致');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '注册中...';
+            
+            fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: username,
+                    password: password,
+                    confirm_password: confirmPassword
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showSuccess(data.msg);
+                    document.getElementById('regUsername').value = '';
+                    document.getElementById('regPassword').value = '';
+                    document.getElementById('regConfirmPassword').value = '';
+                    setTimeout(function() {
+                        setMode('login');
+                        document.getElementById('username').value = username;
+                        document.getElementById('password').value = '';
+                        showSuccess('注册成功，请登录');
+                    }, 1500);
+                } else {
+                    showError(data.msg);
+                }
+            })
+            .catch(err => {
+                showError('网络错误，请重试');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.textContent = '📝 注册';
+            });
+        }
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                if (currentMode === 'login') {
+                    doLogin();
+                } else {
+                    doRegister();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 智能充电桩</title>
+    <!-- 二维码库 -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a237e, #283593);
+            color: white;
+            padding: 18px 20px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .header h1 { font-size: 22px; }
+        .header .user-info { font-size: 14px; opacity: 0.8; }
+        .header .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .tab-bar .tab-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: white;
+            color: #555;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+            transition: all 0.2s;
+        }
+        .tab-bar .tab-btn:hover { background: #e8eaf6; }
+        .tab-bar .tab-btn.active {
+            background: #1a237e;
+            color: white;
+        }
+        .tab-bar .tab-btn .badge-red {
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            padding: 1px 8px;
+            font-size: 12px;
+            margin-left: 4px;
+        }
+        .panel {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+        }
+        .panel .panel-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .panel .panel-title .count-badge {
+            background: #f44336;
+            color: white;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        .setting-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            flex-wrap: wrap;
+        }
+        .setting-row label {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            min-width: 160px;
+        }
+        .setting-row input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 120px;
+        }
+        .setting-row .btn-save {
+            padding: 8px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            background: #f5f5f5;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-free { background: #e8f5e9; color: #2e7d32; }
+        .status-occupied { background: #ffebee; color: #c62828; }
+        .status-parking { background: #fff3e0; color: #e65100; }
+        .status-reserved { background: #e3f2fd; color: #1565C0; }
+        .status-unpaid { background: #ffcdd2; color: #c62828; }
+        .status-paid { background: #e8f5e9; color: #2e7d32; }
+        .status-cancel { background: #e0e0e0; color: #666; }
+        .btn-sm {
+            padding: 4px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 2px;
+        }
+        .btn-sm:active { transform: scale(0.95); }
+        .btn-qr { background: #4A90D9; color: white; }
+        .btn-reset { background: #ff9800; color: white; }
+        .btn-set-free { background: #4CAF50; color: white; }
+        .btn-set-occupied { background: #f44336; color: white; }
+        .btn-set-parking { background: #ff9800; color: white; }
+        .btn-set-reserved { background: #2196F3; color: white; }
+        .btn-danger-sm { background: #f44336; color: white; }
+        .btn-add { background: #4CAF50; color: white; }
+        .btn-view { background: #4A90D9; color: white; }
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: white;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 15px;
+            z-index: 2000;
+        }
+        .hidden { display: none !important; }
+        .panel-content { display: none; }
+        .panel-content.active { display: block; }
+        .text-muted { color: #888; font-size: 13px; }
+        .unpaid-highlight { background: #ffebee; }
+        .unpaid-highlight td { border-bottom-color: #ffcdd2; }
+        .payment-status-unpaid { color: #c62828; font-weight: 600; }
+        .payment-status-paid { color: #2e7d32; font-weight: 600; }
+        .user-unpaid-badge {
+            background: #f44336;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 18px;
+            padding: 24px;
+            width: 92%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; text-align:center; }
+        .modal input, .modal select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin: 6px 0;
+        }
+        .modal .btn-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .modal .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            min-width: 80px;
+        }
+        .btn-primary { background: #4A90D9; color: white; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>👑 管理员后台</h1>
+        <div class="user-info">欢迎，{{ username }}</div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">退出</button>
+</div>
+
+<!-- Tab 切换 -->
+<div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('settings')">⚙️ 费率设置</button>
+    <button class="tab-btn" onclick="switchTab('stations')">📍 充电桩管理</button>
+    <button class="tab-btn" onclick="switchTab('sockets')">🔌 插座管理</button>
+    <button class="tab-btn" onclick="switchTab('orders')">📋 全部订单</button>
+    <button class="tab-btn" onclick="switchTab('unpaid')">💳 未支付 <span id="unpaidBadge" class="badge-red hidden">0</span></button>
+    <button class="tab-btn" onclick="switchTab('users_unpaid')">👥 欠费用户 <span id="usersUnpaidBadge" class="badge-red hidden">0</span></button>
+    <button class="tab-btn" onclick="switchTab('reservations')">📅 预约订单</button>
+    <button class="tab-btn" onclick="switchTab('users')">👥 用户管理</button>
+</div>
+
+<!-- ========== 面板1: 费率设置 ========== -->
+<div class="panel panel-content active" id="panelSettings">
+    <div class="panel-title">⚙️ 计费规则设置</div>
+    <div class="setting-row">
+        <label>充电单价（元/分钟）</label>
+        <input type="number" id="chargePrice" step="0.01" min="0.01">
+        <button class="btn-save" onclick="saveSetting('charge_price')">保存</button>
+    </div>
+    <div class="setting-row">
+        <label>占位费单价（元/分钟）</label>
+        <input type="number" id="parkingPrice" step="0.01" min="0.01">
+        <button class="btn-save" onclick="saveSetting('parking_price')">保存</button>
+    </div>
+    <div class="setting-row">
+        <label>免费占位时间（分钟）</label>
+        <input type="number" id="parkingFree" step="1" min="0">
+        <button class="btn-save" onclick="saveSetting('parking_free')">保存</button>
+    </div>
+    <div class="setting-row">
+        <label>最大预约时长（分钟）</label>
+        <input type="number" id="maxReserveMinutes" step="1" min="1" max="480">
+        <button class="btn-save" onclick="saveSetting('max_reserve_minutes')">保存</button>
+    </div>
+    <div style="margin-top:12px;padding:12px;background:#e3f2fd;border-radius:8px;font-size:14px;color:#1565C0;">
+        💡 修改后立即生效，正在充电的订单不受影响
+    </div>
+</div>
+
+<!-- ========== 面板2: 充电桩管理 ========== -->
+<div class="panel panel-content" id="panelStations">
+    <div class="panel-title">
+        📍 充电桩管理
+        <button class="btn-sm btn-add" onclick="showAddStationModal()">➕ 添加充电桩</button>
+    </div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        管理所有充电站，添加或删除站点
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>站点名称</th>
+                    <th>地址</th>
+                    <th>纬度</th>
+                    <th>经度</th>
+                    <th>插座数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="stationTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板3: 插座管理 ========== -->
+<div class="panel panel-content" id="panelSockets">
+    <div class="panel-title">🔌 插座状态管理</div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        点击下方按钮可手动修改插座状态（用于测试和异常恢复）
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>站点</th>
+                    <th>插座</th>
+                    <th>状态</th>
+                    <th>用户</th>
+                    <th>预约用户</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="socketTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板4: 全部订单 ========== -->
+<div class="panel panel-content" id="panelOrders">
+    <div class="panel-title">📋 全部充电订单</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>插座</th>
+                    <th>用户</th>
+                    <th>时长</th>
+                    <th>充电费</th>
+                    <th>占位费</th>
+                    <th>合计</th>
+                    <th>状态</th>
+                    <th>支付状态</th>
+                </tr>
+            </thead>
+            <tbody id="orderTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板5: 未支付订单 ========== -->
+<div class="panel panel-content" id="panelUnpaid">
+    <div class="panel-title">
+        💳 未支付订单
+        <span id="unpaidCountBadge" class="count-badge">0</span>
+    </div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        显示所有状态为「待支付」且未支付的订单
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>插座</th>
+                    <th>用户</th>
+                    <th>开始时间</th>
+                    <th>结束时间</th>
+                    <th>充电费</th>
+                    <th>占位费</th>
+                    <th>合计</th>
+                    <th>状态</th>
+                </tr>
+            </thead>
+            <tbody id="unpaidTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板6: 欠费用户 ========== -->
+<div class="panel panel-content" id="panelUsersUnpaid">
+    <div class="panel-title">
+        👥 有未支付订单的用户
+        <span id="usersUnpaidCountBadge" class="count-badge">0</span>
+    </div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        显示所有存在未支付订单的用户及其欠费订单数量
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>用户名</th>
+                    <th>未支付订单数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="usersUnpaidTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板7: 预约订单 ========== -->
+<div class="panel panel-content" id="panelReservations">
+    <div class="panel-title">📅 所有预约订单</div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        查看所有用户的预约记录，违约记录会自动标记
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>站点</th>
+                    <th>插座</th>
+                    <th>用户</th>
+                    <th>预约时间</th>
+                    <th>结束时间</th>
+                    <th>状态</th>
+                    <th>是否违约</th>
+                </tr>
+            </thead>
+            <tbody id="reservationTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 面板8: 用户管理 ========== -->
+<div class="panel panel-content" id="panelUsers">
+    <div class="panel-title">👥 用户管理</div>
+    <div style="margin-bottom:12px;font-size:14px;color:#888;">
+        管理用户预约权限和违约记录（违约3次自动暂停预约权限）
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>用户名</th>
+                    <th>角色</th>
+                    <th>预约权限</th>
+                    <th>违约次数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ========== 添加充电桩弹窗 ========== -->
+<div class="modal" id="addStationModal">
+    <div class="modal-content">
+        <div class="modal-title">📍 添加充电桩</div>
+        <div style="margin:10px 0;">
+            <label style="font-weight:600;font-size:14px;">站点名称 *</label>
+            <input type="text" id="stationName" placeholder="如：南湖公园充电站">
+        </div>
+        <div style="margin:10px 0;">
+            <label style="font-weight:600;font-size:14px;">地址</label>
+            <input type="text" id="stationAddress" placeholder="详细地址">
+        </div>
+        <div style="display:flex;gap:12px;">
+            <div style="flex:1;">
+                <label style="font-weight:600;font-size:14px;">纬度</label>
+                <input type="number" id="stationLat" step="0.000001" placeholder="如：30.572" value="30.572">
+            </div>
+            <div style="flex:1;">
+                <label style="font-weight:600;font-size:14px;">经度</label>
+                <input type="number" id="stationLng" step="0.000001" placeholder="如：104.061" value="104.061">
+            </div>
+        </div>
+        <div style="margin:10px 0;">
+            <label style="font-weight:600;font-size:14px;">插座数量</label>
+            <input type="number" id="stationSocketCount" min="1" max="20" value="3">
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-secondary" onclick="closeAddStationModal()">取消</button>
+            <button class="btn btn-success" onclick="confirmAddStation()">✅ 确认添加</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+    // ==================== 通用函数 ====================
+    function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function doLogout() {
+        fetch('/api/logout', { method: 'POST' })
+            .then(() => { window.location.href = '/'; });
+    }
+
+    // ==================== Tab 切换 ====================
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.panel-content').forEach(el => el.classList.remove('active'));
+        
+        const tabMap = {
+            'settings': 0,
+            'stations': 1,
+            'sockets': 2,
+            'orders': 3,
+            'unpaid': 4,
+            'users_unpaid': 5,
+            'reservations': 6,
+            'users': 7
+        };
+        const idx = tabMap[tab] || 0;
+        document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+        
+        if (tab === 'settings') {
+            document.getElementById('panelSettings').classList.add('active');
+            loadSettings();
+        } else if (tab === 'stations') {
+            document.getElementById('panelStations').classList.add('active');
+            loadStations();
+        } else if (tab === 'sockets') {
+            document.getElementById('panelSockets').classList.add('active');
+            loadSockets();
+        } else if (tab === 'orders') {
+            document.getElementById('panelOrders').classList.add('active');
+            loadAllOrders();
+        } else if (tab === 'unpaid') {
+            document.getElementById('panelUnpaid').classList.add('active');
+            loadUnpaidOrders();
+        } else if (tab === 'users_unpaid') {
+            document.getElementById('panelUsersUnpaid').classList.add('active');
+            loadUsersWithUnpaid();
+        } else if (tab === 'reservations') {
+            document.getElementById('panelReservations').classList.add('active');
+            loadReservations();
+        } else if (tab === 'users') {
+            document.getElementById('panelUsers').classList.add('active');
+            loadUsers();
+        }
+    }
+
+    // ==================== 费率设置 ====================
+    function loadSettings() {
+        fetch('/api/settings')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('chargePrice').value = data.charge_price || 0.05;
+                document.getElementById('parkingPrice').value = data.parking_price || 0.10;
+                document.getElementById('parkingFree').value = data.parking_free || 15;
+                document.getElementById('maxReserveMinutes').value = data.max_reserve_minutes || 120;
+            })
+            .catch(err => {});
+    }
+
+    function saveSetting(key) {
+        let value;
+        if (key === 'charge_price') {
+            value = parseFloat(document.getElementById('chargePrice').value);
+        } else if (key === 'parking_price') {
+            value = parseFloat(document.getElementById('parkingPrice').value);
+        } else if (key === 'parking_free') {
+            value = parseInt(document.getElementById('parkingFree').value);
+        } else if (key === 'max_reserve_minutes') {
+            value = parseInt(document.getElementById('maxReserveMinutes').value);
+        }
+        
+        if (isNaN(value) || value < 0) {
+            showToast('⚠️ 请输入有效数字');
+            return;
+        }
+
+        const data = {};
+        data[key] = value;
+
+        fetch('/api/update_settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 保存失败'); });
+    }
+
+    // ==================== 充电桩管理 ====================
+    function loadStations() {
+        fetch('/api/admin_stations')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('stationTableBody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;">暂无充电站</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.forEach(s => {
+                    html += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td><strong>${s.name}</strong></td>
+                            <td>${s.address || '-'}</td>
+                            <td>${s.latitude || 0}</td>
+                            <td>${s.longitude || 0}</td>
+                            <td><span class="status-badge status-reserved">${s.socket_count || 0}</span></td>
+                            <td>
+                                <button class="btn-sm btn-danger-sm" onclick="deleteStation(${s.id}, '${s.name}')">🗑️ 删除</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('stationTableBody').innerHTML = 
+                    '<tr><td colspan="7" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    function showAddStationModal() {
+        document.getElementById('addStationModal').classList.add('active');
+    }
+
+    function closeAddStationModal() {
+        document.getElementById('addStationModal').classList.remove('active');
+    }
+
+    function confirmAddStation() {
+        const name = document.getElementById('stationName').value.trim();
+        const address = document.getElementById('stationAddress').value.trim();
+        const lat = parseFloat(document.getElementById('stationLat').value) || 0;
+        const lng = parseFloat(document.getElementById('stationLng').value) || 0;
+        const socketCount = parseInt(document.getElementById('stationSocketCount').value) || 3;
+
+        if (!name) {
+            showToast('⚠️ 请输入站点名称');
+            return;
+        }
+
+        fetch('/api/admin_add_station', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: name,
+                address: address,
+                latitude: lat,
+                longitude: lng,
+                socket_count: socketCount
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                closeAddStationModal();
+                loadStations();
+                document.getElementById('stationName').value = '';
+                document.getElementById('stationAddress').value = '';
+                document.getElementById('stationSocketCount').value = 3;
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 添加失败'); });
+    }
+
+    function deleteStation(stationId, name) {
+        if (!confirm(`确认删除站点 "${name}" 及其所有插座吗？`)) return;
+        
+        fetch('/api/admin_delete_station', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ station_id: stationId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                loadStations();
+                updateBadges();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 删除失败'); });
+    }
+
+    // ==================== 插座管理 ====================
+    function loadSockets() {
+        fetch('/api/admin_sockets')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('socketTableBody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;">暂无数据</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.forEach(s => {
+                    let statusClass = 'status-free';
+                    if (s.status === '占用') statusClass = 'status-occupied';
+                    else if (s.status === '待移车') statusClass = 'status-parking';
+                    else if (s.status === '预约') statusClass = 'status-reserved';
+                    
+                    html += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td>${s.station}</td>
+                            <td>${s.num}</td>
+                            <td><span class="status-badge ${statusClass}">${s.status}</span></td>
+                            <td>${s.user || '-'}</td>
+                            <td>${s.reservation_user || '-'}</td>
+                            <td>
+                                <button class="btn-sm btn-set-free" onclick="adminSetStatus(${s.id}, '空闲')">空闲</button>
+                                <button class="btn-sm btn-set-occupied" onclick="adminSetStatus(${s.id}, '占用')">占用</button>
+                                <button class="btn-sm btn-set-parking" onclick="adminSetStatus(${s.id}, '待移车')">待移车</button>
+                                <button class="btn-sm btn-set-reserved" onclick="adminSetStatus(${s.id}, '预约')">预约</button>
+                                <button class="btn-sm btn-qr" onclick="showQRCode('${s.num}')">📱 二维码</button>
+                                <button class="btn-sm btn-reset" onclick="adminResetSocket(${s.id})">🔄 重置</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('socketTableBody').innerHTML = 
+                    '<tr><td colspan="7" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    function adminSetStatus(socketId, status) {
+        if (!confirm(`确认将插座 ${socketId} 状态改为「${status}」吗？`)) return;
+        
+        fetch('/api/admin_update_socket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ socket_id: socketId, status: status })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                loadSockets();
+                updateBadges();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 操作失败'); });
+    }
+
+    function adminResetSocket(socketId) {
+        if (!confirm(`确认重置插座 ${socketId} 吗？（将清空所有关联数据）`)) return;
+        
+        fetch('/api/admin_reset_socket', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ socket_id: socketId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                loadSockets();
+                updateBadges();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 操作失败'); });
+    }
+
+    // ==================== 二维码生成 ====================
+    function showQRCode(socketNum) {
+        const content = 'CHARGER:' + socketNum;
+        const modal = document.createElement('div');
+        modal.className = 'modal active';
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width:320px;text-align:center;">
+                <div class="modal-title">📱 充电桩二维码</div>
+                <div style="background:#f8f9fa;padding:20px;border-radius:12px;margin:8px 0;">
+                    <div id="qrcodeContainer" style="display:flex;justify-content:center;"></div>
+                </div>
+                <div style="font-size:20px;font-weight:700;color:#333;">${socketNum}</div>
+                <div style="font-size:13px;color:#888;margin-top:4px;">扫码即可充电</div>
+                <div style="margin-top:12px;display:flex;gap:10px;">
+                    <button class="btn btn-primary" onclick="downloadQR('${socketNum}')" style="flex:1;font-size:14px;padding:10px;">📥 下载</button>
+                    <button class="btn btn-secondary" onclick="this.closest('.modal').remove()" style="flex:1;font-size:14px;padding:10px;">关闭</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.classList.add('active');
+
+        new QRCode(document.getElementById('qrcodeContainer'), {
+            text: content,
+            width: 200,
+            height: 200,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+        });
+    }
+
+    function downloadQR(socketNum) {
+        const canvas = document.querySelector('#qrcodeContainer canvas');
+        if (canvas) {
+            const link = document.createElement('a');
+            link.download = 'QR_' + socketNum + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    }
+
+    // ==================== 全部订单 ====================
+    function loadAllOrders() {
+        fetch('/api/admin_orders')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('orderTableBody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;">暂无订单</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.forEach(o => {
+                    let statusClass = 'status-free';
+                    if (o.status === '充电中') statusClass = 'status-occupied';
+                    else if (o.status === '待移车') statusClass = 'status-parking';
+                    else if (o.status === '已取消') statusClass = 'status-cancel';
+                    else if (o.status === '待支付') statusClass = 'status-unpaid';
+                    
+                    let paymentDisplay = o.payment_status === '已支付' 
+                        ? '<span class="payment-status-paid">✅ 已支付</span>' 
+                        : '<span class="payment-status-unpaid">⏰ 未支付</span>';
+                    
+                    html += `
+                        <tr>
+                            <td>${o.id}</td>
+                            <td>${o.socket_id}</td>
+                            <td><strong>${o.user}</strong></td>
+                            <td>${o.duration}分钟</td>
+                            <td>${(o.charge_fee || 0).toFixed(2)}元</td>
+                            <td>${(o.parking_fee || 0).toFixed(2)}元</td>
+                            <td><strong>${(o.total_fee || o.charge_fee || 0).toFixed(2)}元</strong></td>
+                            <td><span class="status-badge ${statusClass}">${o.status}</span></td>
+                            <td>${paymentDisplay}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('orderTableBody').innerHTML = 
+                    '<tr><td colspan="9" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    // ==================== 未支付订单 ====================
+    function loadUnpaidOrders() {
+        fetch('/api/admin_unpaid_orders')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('unpaidTableBody');
+                const badge = document.getElementById('unpaidCountBadge');
+                const tabBadge = document.getElementById('unpaidBadge');
+                
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#999;">✅ 暂无未支付订单</td></tr>';
+                    badge.textContent = '0';
+                    tabBadge.classList.add('hidden');
+                    return;
+                }
+                badge.textContent = data.length;
+                tabBadge.textContent = data.length;
+                tabBadge.classList.remove('hidden');
+                
+                let html = '';
+                data.forEach(o => {
+                    html += `
+                        <tr class="unpaid-highlight">
+                            <td><strong>${o.id}</strong></td>
+                            <td>${o.socket_id}</td>
+                            <td><strong>${o.user}</strong></td>
+                            <td>${o.start}</td>
+                            <td>${o.end || '进行中'}</td>
+                            <td>${(o.charge_fee || 0).toFixed(2)}元</td>
+                            <td>${(o.parking_fee || 0).toFixed(2)}元</td>
+                            <td><strong>${(o.total_fee || o.charge_fee || 0).toFixed(2)}元</strong></td>
+                            <td><span class="status-badge status-unpaid">⏳ 待支付</span></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('unpaidTableBody').innerHTML = 
+                    '<tr><td colspan="9" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    // ==================== 欠费用户 ====================
+    function loadUsersWithUnpaid() {
+        fetch('/api/admin_users_with_unpaid')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('usersUnpaidTableBody');
+                const badge = document.getElementById('usersUnpaidCountBadge');
+                const tabBadge = document.getElementById('usersUnpaidBadge');
+                
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#999;">✅ 所有用户均无未支付订单</td></tr>';
+                    badge.textContent = '0';
+                    tabBadge.classList.add('hidden');
+                    return;
+                }
+                badge.textContent = data.length;
+                tabBadge.textContent = data.length;
+                tabBadge.classList.remove('hidden');
+                
+                let html = '';
+                data.forEach(u => {
+                    html += `
+                        <tr>
+                            <td><strong>${u.username}</strong></td>
+                            <td><span class="user-unpaid-badge">${u.unpaid_count} 笔</span></td>
+                            <td>
+                                <button class="btn-sm btn-view" onclick="switchTab('unpaid')">查看未支付订单</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('usersUnpaidTableBody').innerHTML = 
+                    '<tr><td colspan="3" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    // ==================== 预约订单 ====================
+    function loadReservations() {
+        fetch('/api/admin_reservations')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('reservationTableBody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999;">暂无预约记录</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.forEach(r => {
+                    let statusMap = {
+                        '待使用': '<span class="status-badge status-reserved">⏳ 待使用</span>',
+                        '已使用': '<span class="status-badge status-paid">✅ 已使用</span>',
+                        '已取消': '<span class="status-badge status-cancel">已取消</span>',
+                        '违约': '<span class="status-badge status-unpaid">⚠️ 违约</span>'
+                    };
+                    let violationText = r.violation ? '⚠️ 是' : '否';
+                    let violationColor = r.violation ? '#f44336' : '#4CAF50';
+                    html += `
+                        <tr>
+                            <td>${r.id}</td>
+                            <td>${r.station_name}</td>
+                            <td>${r.socket_num}</td>
+                            <td><strong>${r.user_id}</strong></td>
+                            <td>${r.reservation_time}</td>
+                            <td>${r.end_time}</td>
+                            <td>${statusMap[r.status] || r.status}</td>
+                            <td><span style="color:${violationColor};font-weight:600;">${violationText}</span></td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('reservationTableBody').innerHTML = 
+                    '<tr><td colspan="8" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    // ==================== 用户管理 ====================
+    function loadUsers() {
+        fetch('/api/admin_users')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('userTableBody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;">暂无用户</td></tr>';
+                    return;
+                }
+                let html = '';
+                data.forEach(u => {
+                    const statusText = u.reservation_allowed ? '✅ 允许' : '🚫 暂停';
+                    const statusClass = u.reservation_allowed ? 'status-paid' : 'status-unpaid';
+                    const violationDisplay = u.violation_count >= 3 ? 
+                        `<span style="color:#f44336;font-weight:700;">${u.violation_count} ⚠️</span>` : 
+                        `${u.violation_count}`;
+                    
+                    html += `
+                        <tr>
+                            <td><strong>${u.username}</strong></td>
+                            <td>${u.role === 'admin' ? '👑 管理员' : '👤 用户'}</td>
+                            <td><span class="${statusClass}">${statusText}</span></td>
+                            <td>${violationDisplay} / 3</td>
+                            <td>
+                                ${u.role !== 'admin' ? `
+                                    <button class="btn-sm btn-reset" onclick="resetViolations('${u.username}')">
+                                        🔄 重置违约
+                                    </button>
+                                ` : '-'}
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            })
+            .catch(err => {
+                document.getElementById('userTableBody').innerHTML = 
+                    '<tr><td colspan="5" style="text-align:center;color:#999;">加载失败</td></tr>';
+            });
+    }
+
+    function resetViolations(username) {
+        if (!confirm(`确认重置用户 "${username}" 的违约记录并恢复预约权限吗？`)) return;
+        
+        fetch('/api/admin_reset_violations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast('✅ ' + data.msg);
+                loadUsers();
+            } else {
+                showToast('❌ ' + data.msg);
+            }
+        })
+        .catch(err => { showToast('❌ 操作失败'); });
+    }
+
+    // ==================== 更新徽标 ====================
+    function updateBadges() {
+        fetch('/api/admin_unpaid_orders')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('unpaidBadge');
+                const countBadge = document.getElementById('unpaidCountBadge');
+                if (data && data.length > 0) {
+                    badge.textContent = data.length;
+                    badge.classList.remove('hidden');
+                    if (countBadge) countBadge.textContent = data.length;
+                } else {
+                    badge.classList.add('hidden');
+                    if (countBadge) countBadge.textContent = '0';
+                }
+            })
+            .catch(err => {});
+        
+        fetch('/api/admin_users_with_unpaid')
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('usersUnpaidBadge');
+                const countBadge = document.getElementById('usersUnpaidCountBadge');
+                if (data && data.length > 0) {
+                    badge.textContent = data.length;
+                    badge.classList.remove('hidden');
+                    if (countBadge) countBadge.textContent = data.length;
+                } else {
+                    badge.classList.add('hidden');
+                    if (countBadge) countBadge.textContent = '0';
+                }
+            })
+            .catch(err => {});
+    }
+
+    // ==================== 自动刷新 ====================
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSettings();
+        updateBadges();
+        
+        setInterval(() => {
+            if (document.getElementById('panelUnpaid').classList.contains('active')) {
+                loadUnpaidOrders();
+            }
+            if (document.getElementById('panelUsersUnpaid').classList.contains('active')) {
+                loadUsersWithUnpaid();
+            }
+            if (document.getElementById('panelOrders').classList.contains('active')) {
+                loadAllOrders();
+            }
+            if (document.getElementById('panelSockets').classList.contains('active')) {
+                loadSockets();
+            }
+            if (document.getElementById('panelStations').classList.contains('active')) {
+                loadStations();
+            }
+            updateBadges();
+        }, 15000);
+    });
+
+    // 弹窗关闭事件
+    document.getElementById('addStationModal').addEventListener('click', function(e) {
+        if (e.target === this) closeAddStationModal();
+    });
+</script>
+</body>
+</html>
